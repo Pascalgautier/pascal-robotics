@@ -629,7 +629,7 @@ document.addEventListener('click',async e=>{
   case'venue-del':S.config.venues=S.config.venues.filter(x=>x.id!==v);return saveConfig();
   case'copy':{const t=recapText();try{await navigator.clipboard.writeText(t);$('copied').textContent='Copié ✓'}catch(err){$('recap').select();$('copied').textContent='Texte sélectionné'}return}
   case'install':if(DEFER){DEFER.prompt();await DEFER.userChoice.catch(()=>{});DEFER=null}break;
-  case'join':{const c=normCode($('g-code').value);if(c.length<4)return note('Code trop court.');LS.set('covoit-code',c);S.note='';return startLive(c)}
+  case'join':{const c=normCode($('g-code').value);if(c.length<4)return note('Code trop court.');LS.set('covoit-code',c);S.note='';if(window.__fbStarted){location.reload();return}window.__fbStarted=1;return startLive(c)}
   case'demo':return startDemo();
   case'leave':LS.set('covoit-code',null);location.reload();return;
   case'org-login':{try{await S.api.login($('o-mail').value.trim(),$('o-pass').value)}catch(err){return note('Connexion refusée : vérifiez l\'email et le mot de passe.')}S.note='';break}
@@ -665,7 +665,7 @@ function startDemo(){
 async function fixVenues(){for(const v of S.config.venues){if(!v.addr)continue;const r=await geocode(v.addr);if(r&&r[0]){v.lat=r[0].lat;v.lon=r[0].lon}}drawMap()}
 
 /* ---------- mode réel (Firebase) ---------- */
-async function startLive(code){
+async function startLive(code){window.__fbStarted=1;
   S.mode='init';render();
   try{
     const[{initializeApp},A,F]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js')]);
@@ -695,6 +695,12 @@ async function startLive(code){
     A.onAuthStateChanged(auth,u=>{
       if(!u){A.signInAnonymously(auth).catch(err);return}
       S.uid=u.uid;S.email=u.email||null;S.org=!!(u.email&&CFG.orgEmail&&u.email.toLowerCase()===CFG.orgEmail.toLowerCase());
+      if(S.mode!=='live'&&!S.org){
+        F.getDocs(F.query(F.collection(db,...base,'sessions'),F.limit(1))).then(qs=>{
+          if(qs.empty){LS.set('covoit-code',null);S.mode='gate';note('Code inconnu : vérifiez le code du groupe donné par l\'organisateur.');return}
+          S.mode='live';S.tab='accueil';subscribe();render()
+        }).catch(err);
+        return}
       if(S.mode!=='live'){S.mode='live';S.tab='accueil'}
       subscribe();render()
     });
