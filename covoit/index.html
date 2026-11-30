@@ -102,6 +102,7 @@ td{padding:6px 6px;border-top:1px solid var(--line)}td.n{text-align:right;white-
 .poles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:4px 0 10px}.pole{border-radius:12px;padding:10px 12px;color:#fff}.pole b{display:block;font:700 19px 'Barlow Condensed',sans-serif}.pole span{font-size:13px;opacity:.95}
 .fams thead td{font-weight:600;color:var(--mute);font-size:13px}.fams tbody tr:hover{background:var(--card)}.fams td{vertical-align:top;padding:10px 6px}
 @media(max-width:640px){.fams thead{display:none}.fams tr{display:grid;border-top:1px solid var(--line);padding:8px 4px}.fams td{border:0;padding:2px 0;display:grid;grid-template-columns:90px minmax(0,1fr)}.fams td::before{content:attr(data-l);color:var(--mute);font-size:13px}}
+.carpin{position:relative;width:40px;height:40px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.4))}.carpin span{position:absolute;top:42px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#cf4126;color:#fff;font:700 13px 'Barlow Condensed',sans-serif;padding:2px 8px;border-radius:10px;border:2px solid #fff}
 .num{background:#cf4126;color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font:700 13px Barlow;border:2px solid #fff;transform:translate(-50%,-50%)}
 .leaflet-tooltip{font:600 13px Barlow,sans-serif}
 @media(max-width:480px){.legs,.grid2{grid-template-columns:minmax(0,1fr)}.slot{grid-template-columns:64px minmax(0,1fr)}.slot .t{font-size:27px}}
@@ -217,7 +218,8 @@ function drawMap(){
   else if(S.focus&&fam(S.focus)&&fam(S.focus).lat!=null){const f=fam(S.focus),u=S.focus;MAP.setView([f.lat,f.lon],16);setTimeout(()=>showPop(u),60);S.focus=null;S.fitted=true}
   else if(!S.fitted&&pts.length){MAP.fitBounds(pts,{padding:[50,50],maxZoom:14});S.fitted=true}
   const bar=$('mapbar');bar.className=S.placing?'place':'';
-  if(S.placing)bar.textContent=S.placing==='home'?'Touchez la carte à l\'endroit de votre domicile ou point de rendez-vous.':'Touchez la carte pour placer : '+venue(S.placing.slice(6)).name;
+  if(S.carOn){bar.className='';bar.innerHTML='<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><span class="pill" style="margin:0 0 4px;background:#F5A300;color:#1b1300">Aperçu · bientôt dans l\'appli</span><br><b>La voiture de Pascal en direct</b>'+(S.carInfo&&S.carInfo.via.length?'<br><span class="small">passe prendre '+esc(S.carInfo.via.join(' et '))+'</span>':'')+'<br><span id="carEta" class="muted">Calcul du trajet…</span></div><button data-act="car-stop" style="flex:none">Fermer</button></div>'}
+  else if(S.placing)bar.textContent=S.placing==='home'?'Touchez la carte à l\'endroit de votre domicile ou point de rendez-vous.':'Touchez la carte pour placer : '+venue(S.placing.slice(6)).name;
   else if(S.sel){const s=S.sessions[S.sel.sid];bar.innerHTML=s?'<b>'+esc(cap(fmtD(S.sel.date)))+' · '+(S.dir==='a'?'aller':'retour')+'</b> · <span style="color:#14304a">●</span> conducteurs <span style="color:#7b4fc9">●</span> cherchent <button class="ghost" data-act="tab" data-v="semaine" style="min-height:32px;padding:4px 10px">‹ Retour au créneau</button>':''}
   else if(S.tab==='carte')bar.innerHTML='<button class="ghost" data-act="tab" data-v="'+(S.backTab||'accueil')+'" style="min-height:32px;padding:4px 10px">‹ Retour</button>';
   else bar.innerHTML='';
@@ -336,7 +338,7 @@ function vGate(){
 function nextSlot(){const st=new Date();st.setHours(0,0,0,0);const en=new Date(st);en.setDate(st.getDate()+7);const now=new Date();const hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');return slotsBetween(st,en).find(x=>x.date>todayIso()||x.s.end>hm)}
 function vHome(){
   const m=me(),n=nextSlot();
-  let h='<div class="poles"><div class="pole" style="background:#F5A300;color:#1b1300"><b>Stade · l\'été</b><span>Stade Manuela Montebrun, près de la gare</span></div><div class="pole" style="background:#1F6FD1"><b>Palindrome · l\'hiver</b><span>Quartier Saint-Nicolas</span></div></div><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="small">Tout tourne autour de ces deux lieux</span><button class="ghost" data-act="bigmap" style="min-height:36px;padding:6px 12px">Agrandir la carte</button></div>';
+  let h='<div class="poles"><div class="pole" style="background:#F5A300;color:#1b1300"><b>Stade · l\'été</b><span>Stade Manuela Montebrun, près de la gare</span></div><div class="pole" style="background:#1F6FD1"><b>Palindrome · l\'hiver</b><span>Quartier Saint-Nicolas</span></div></div><div class="card" style="display:flex;gap:12px;align-items:center;border-color:#cf4126"><svg width="44" height="44" viewBox="0 0 40 40" style="flex:none"><circle cx="20" cy="20" r="18" fill="#cf4126"/><rect x="10" y="17" width="20" height="9" rx="2.5" fill="#fff"/><path d="M13 17l3-5h8l3 5z" fill="#fff"/><circle cx="14.5" cy="26.5" r="2.6" fill="#14304a"/><circle cx="25.5" cy="26.5" r="2.6" fill="#14304a"/></svg><div style="flex:1"><b>Bientôt : suivre la voiture en direct</b><br><span class="muted">Comme sur Uber, les enfants voient arriver la voiture.</span></div><button class="pri" data-act="car" style="flex:none">Voir l\'aperçu</button></div><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="small">Tout tourne autour de ces deux lieux</span><button class="ghost" data-act="bigmap" style="min-height:36px;padding:6px 12px">Agrandir la carte</button></div>';
   h+='<h2 style="font-size:32px;margin:8px 0 6px">Les parents s\'organisent pour emmener les enfants à l\'athlé</h2><p class="muted" style="margin:0">Stade Manuela Montebrun et Palindrome. Personne ne fait tous les trajets : chacun propose une place quand il peut.</p>';
   if(n){const v=venue(n.s.venueId),[ca,ta]=legStatus(n.date,n.sid,'a'),[cr,tr]=legStatus(n.date,n.sid,'r');
     h+='<div class="card" style="margin-top:16px"><span class="small">Prochain entraînement</span><h3 style="font-size:24px;margin:2px 0">'+cap(fmtD(n.date))+' · '+esc(n.s.start)+'</h3><div class="muted">'+esc(v.name)+(n.s.group?' · '+esc(n.s.group):'')+'</div><div class="legs"><button class="leg '+ca+'" data-act="open" data-d="'+n.date+'" data-s="'+esc(n.sid)+'" data-dir="a"><b>Aller</b><span>'+ta+'</span></button><button class="leg '+cr+'" data-act="open" data-d="'+n.date+'" data-s="'+esc(n.sid)+'" data-dir="r"><b>Retour</b><span>'+tr+'</span></button></div></div>'}
@@ -374,6 +376,41 @@ function vFams(){
     h+='<tr data-act="locate" data-v="'+esc(u)+'" tabindex="0" style="cursor:pointer'+(u===S.uid?';background:light-dark(#fdecea,#3a1a14)':'')+'"><td data-l="Parent"><span><b>'+esc(f.parent||'?')+'</b> <span class="muted">'+esc(role)+'</span>'+(u===S.uid?' <span class="pill">vous</span>':'')+'</span></td><td data-l="Enfant"><span>'+esc(f.kids||'—')+'</span></td><td data-l="Téléphone"><span>'+(f.phone?'<a class="tel" href="tel:'+esc(f.phone.replace(/[^\d+]/g,''))+'">'+esc(f.phone)+'</a>':'—')+'</span></td><td data-l="Email"><span>'+(f.email?'<a href="mailto:'+esc(f.email)+'" style="overflow-wrap:anywhere">'+esc(f.email)+'</a>':'—')+'</span></td><td data-l="Adresse"><span>'+esc(f.spot||'—')+(f.quartier?'<br><span class="muted">Quartier '+esc(f.quartier)+'</span>':'')+(f.lat!=null?'<br><span style="color:var(--track);font-weight:600">Voir sur la carte ›</span>':'')+'</span></td></tr>'}
   return h+'</tbody></table>'}
 
+/* ---------- aperçu : voiture en direct (simulation) ---------- */
+let CAR=null;
+function carStops(){
+  const pas=Object.entries(S.fams).find(([u,f])=>/pascal/i.test(f.parent||''))?.[1]||me()||{lat:48.0725,lon:-0.7555,parent:'Pascal'};
+  const st=S.config.venues.find(v=>vSeason(v)===SEASON.stade)||S.config.venues[0];
+  const via=S.mode==='demo'?['julie','sophie'].map(u=>S.fams[u]).filter(f=>f&&f.lat!=null):[];
+  return{driver:pas,pts:[pas,...via,st].filter(p=>p&&p.lat!=null),dest:st,via}
+}
+async function startCar(){
+  stopCar();S.carOn=true;S.sel=null;S.route=null;S.backTab='accueil';S.tab='carte';render();
+  const{driver,pts,dest,via}=carStops();
+  let path=null,dur=0;
+  try{const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+pts.map(p=>p.lon.toFixed(5)+','+p.lat.toFixed(5)).join(';')+'?overview=full&geometries=geojson');const j=await r.json();if(j.routes&&j.routes[0]){path=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);dur=j.routes[0].duration}}catch(e){}
+  if(!path){path=pts.map(p=>[p.lat,p.lon]);dur=600}
+  if(!S.carOn||!MAP)return;
+  const seg=[0];for(let i=1;i<path.length;i++)seg.push(seg[i-1]+MAP.distance(path[i-1],path[i]));const total=seg[seg.length-1]||1;
+  const layer=L.layerGroup().addTo(MAP);
+  L.polyline(path,{color:'#14304a',weight:6,opacity:.35}).addTo(layer);
+  const done=L.polyline([],{color:'#cf4126',weight:6}).addTo(layer);
+  const name=esc(driver.parent||'Pascal')+(roleTxt(driver)?', '+esc(roleTxt(driver)):'');
+  const icon=L.divIcon({className:'',html:'<div class="carpin"><svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#cf4126" stroke="#fff" stroke-width="3"/><rect x="10" y="17" width="20" height="9" rx="2.5" fill="#fff"/><path d="M13 17l3-5h8l3 5z" fill="#fff"/><circle cx="14.5" cy="26.5" r="2.6" fill="#14304a"/><circle cx="25.5" cy="26.5" r="2.6" fill="#14304a"/></svg><span>'+name+'</span></div>',iconSize:[40,40],iconAnchor:[20,20]});
+  const car=L.marker(path[0],{icon,pane:'venues'}).addTo(layer);
+  MAP.fitBounds(path,{padding:[70,70]});
+  const T=45000,t0=performance.now();let raf=0,lastEta='';
+  const at=d=>{let i=1;while(i<seg.length&&seg[i]<d)i++;if(i>=seg.length)return{p:path[path.length-1],i:path.length-1};const k=(d-seg[i-1])/((seg[i]-seg[i-1])||1);return{p:[path[i-1][0]+(path[i][0]-path[i-1][0])*k,path[i-1][1]+(path[i][1]-path[i-1][1])*k],i}};
+  const step=now=>{const u=Math.min(1,(now-t0)/T),d=u*total,{p,i}=at(d);car.setLatLng(p);done.setLatLngs([...path.slice(0,i),p]);
+    const eta=Math.max(0,Math.round(dur*(1-u)/60)),txt=u>=1?'Arrivé au '+(dest.name||'stade')+' !':'Arrivée dans '+(eta<1?'moins d\'1':eta)+' min · '+(total*(1-u)/1000).toFixed(1).replace('.',',')+' km';
+    if(txt!==lastEta){lastEta=txt;const el=document.getElementById('carEta');if(el)el.textContent=txt}
+    if(u<1)raf=requestAnimationFrame(step)};
+  raf=requestAnimationFrame(step);
+  CAR={layer,stop:()=>{cancelAnimationFrame(raf);layer.remove()}};
+  S.carInfo={via:via.map(f=>f.kids).filter(Boolean)};drawMap()
+}
+function stopCar(){if(CAR){CAR.stop();CAR=null}S.carOn=false}
+
 /* ---------- rendu ---------- */
 const ICONS={accueil:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',semaine:'<path d="M4 6h16M4 12h16M4 18h10"/>',carte:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',mine:'<path d="M5 16l1.5-5h11L19 16"/><rect x="3.5" y="16" width="17" height="3.5" rx="1"/><circle cx="7.5" cy="19.5" r="1.2"/><circle cx="16.5" cy="19.5" r="1.2"/>',familles:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3.5 19c.5-3.5 3-5.5 5.5-5.5s5 2 5.5 5.5M14 19c.3-2.4 1.6-4 3-4s2.8 1.6 3.2 4"/>',remarques:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',plus:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
 const TABS=[['accueil','Accueil'],['semaine','Semaine'],['mine','Mes trajets'],['familles','Familles'],['remarques','Remarques'],['plus','Plus']];
@@ -403,9 +440,11 @@ document.addEventListener('click',async e=>{
   const sel=S.sel,sid=sel&&sel.sid,date=sel&&sel.date,dir=S.dir;
   const seats=()=>Math.min(8,Math.max(1,+($('seats')?.value)||3));
   switch(a){
-  case'tab':if(v==='famille'&&S.tab!=='famille'){S.draft=null;S.geo=null}if(v!=='carte'&&S.placing)S.placing=null;if(v==='semaine'&&S.tab!=='carte')S.route=null;S.tab=v;window.scrollTo({top:0});break;
+  case'tab':if(S.carOn)stopCar();if(v==='famille'&&S.tab!=='famille'){S.draft=null;S.geo=null}if(v!=='carte'&&S.placing)S.placing=null;if(v==='semaine'&&S.tab!=='carte')S.route=null;S.tab=v;window.scrollTo({top:0});break;
   case'week':S.week+=+v;break;
   case'locate':{const f=fam(v);if(!f||f.lat==null)return note('Cette famille n\'a pas encore placé son point sur la carte.');S.focus=v;S.sel=null;S.route=null;S.backTab='familles';S.tab='carte';break}
+  case'car':startCar();return;
+  case'car-stop':stopCar();S.tab=S.backTab||'accueil';break;
   case'bigmap':S.backTab='accueil';S.sel=null;S.route=null;S.tab='carte';break;
   case'intro-next':S.intro++;break;
   case'intro-prev':S.intro--;break;
