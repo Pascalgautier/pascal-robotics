@@ -106,6 +106,7 @@ td{padding:6px 6px;border-top:1px solid var(--line)}td.n{text-align:right;white-
 .vbadge{vertical-align:-3px;display:inline-block}
 .navb{margin-top:8px;padding-top:8px;border-top:1px solid #dfe5ea}.navb .btn{min-height:40px;font-size:14px}
 .signup{width:100%;display:flex;align-items:center;gap:14px;background:#1f8f5a;border:0;color:#fff;border-radius:16px;padding:16px 18px;margin:4px 0 14px;text-align:left;box-shadow:0 6px 18px rgba(31,143,90,.35)}.signup b{display:block;font:700 26px/1 'Barlow Condensed',sans-serif}.signup small{display:block;font-size:14px;opacity:.95;margin-top:4px}.signup span{flex:1}.signup i{font-style:normal;font-size:34px;line-height:1}
+.priv>div{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.priv p{margin:0;font-size:15px;line-height:1.35}
 .num{background:#cf4126;color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font:700 13px Barlow;border:2px solid #fff;transform:translate(-50%,-50%)}
 .leaflet-tooltip{font:600 13px Barlow,sans-serif}
 @media(max-width:480px){.legs,.grid2{grid-template-columns:minmax(0,1fr)}.slot{grid-template-columns:64px minmax(0,1fr)}.slot .t{font-size:27px}}
@@ -291,10 +292,10 @@ function draftFrom(){const m=me();return m?JSON.parse(JSON.stringify(m)):{parent
 function vFamily(){
   const d=S.draft||(S.draft=draftFrom());
   let geo='';if(S.geo==='…')geo='<p class="muted">Recherche…</p>';else if(S.geo===null);else if(!S.geo.length)geo='<p class="muted">Adresse introuvable. Placez-vous directement sur la carte.</p>';else geo='<ul class="res">'+S.geo.map((r,k)=>'<li><button data-act="geo-pick" data-v="'+k+'">'+esc(r.label)+'</button></li>').join('')+'</ul>';
-  return '<h2 class="sec-t" style="margin-top:0">Ma fiche famille</h2><p class="muted">Seulement des prénoms. Ces informations sont visibles uniquement par les parents qui ont le code du groupe.</p>'+
+  return '<h2 class="sec-t" style="margin-top:0">Ma fiche famille</h2><p class="muted">Seulement des prénoms. Ces informations sont visibles uniquement par les parents qui ont le code du groupe. <button class="ghost" data-act="priv-open" style="min-height:32px;padding:2px 8px;font-size:14px">🔒 Confidentialité</button></p>'+
   '<label for="f-role">Je suis</label><select id="f-role">'+['papa','maman','parent'].map(r=>'<option value="'+r+'"'+((d.role||'parent')===r?' selected':'')+'>'+cap(r)+'</option>').join('')+'</select><div class="grid2"><div><label for="f-parent">Prénom du parent</label><input id="f-parent" value="'+esc(d.parent)+'" placeholder="Pascal" autocomplete="given-name"></div><div><label for="f-kids">Prénom(s) de l\'enfant</label><input id="f-kids" value="'+esc(d.kids)+'" placeholder="Ayla"></div></div>'+
-  '<div class="grid2"><div><label for="f-phone">Téléphone (WhatsApp)</label><input id="f-phone" type="tel" value="'+esc(d.phone)+'" placeholder="06 12 34 56 78" autocomplete="tel"></div><div><label for="f-seats">Places dans ma voiture</label><input id="f-seats" type="number" inputmode="numeric" min="1" max="8" value="'+(+d.seats||3)+'"></div></div>'+
-  '<label for="f-email">Email (facultatif)</label><input id="f-email" type="email" value="'+esc(d.email||'')+'" placeholder="prenom@exemple.fr" autocomplete="email"><label for="f-spot">Adresse ou point de rendez-vous</label><div class="row" style="flex-wrap:nowrap"><input id="f-spot" value="'+esc(d.spot)+'" placeholder="8 rue de la Fuye, Laval" autocomplete="street-address"><button data-act="geo" style="flex:none">Chercher</button></div>'+geo+
+  '<div class="grid2"><div><label for="f-phone">Téléphone (facultatif)</label><input id="f-phone" type="tel" value="'+esc(d.phone)+'" placeholder="06 12 34 56 78" autocomplete="tel"></div><div><label for="f-seats">Places dans ma voiture</label><input id="f-seats" type="number" inputmode="numeric" min="1" max="8" value="'+(+d.seats||3)+'"></div></div>'+
+  '<label for="f-email">Email (facultatif)</label><input id="f-email" type="email" value="'+esc(d.email||'')+'" placeholder="prenom@exemple.fr" autocomplete="email"><label for="f-spot">Adresse ou point de rendez-vous (facultatif)</label><div class="row" style="flex-wrap:nowrap"><input id="f-spot" value="'+esc(d.spot)+'" placeholder="8 rue de la Fuye, Laval" autocomplete="street-address"><button data-act="geo" style="flex:none">Chercher</button></div>'+geo+
   '<label for="f-quart">Quartier</label><input id="f-quart" list="quartiers" value="'+esc(d.quartier||'')+'" placeholder="Hilard"><datalist id="quartiers">'+["Centre-ville", "Hilard", "Saint-Nicolas", "Avesnières", "Bourny", "Les Pommeraies", "Grenoux", "Thévalles", "Pavement", "Le Ferrié", "Les Fourches", "Kellermann", "La Gare", "Saint-Pierre", "Changé", "Saint-Berthevin", "Bonchamp", "L'Huisserie", "Louverné"].map(q=>'<option value="'+esc(q)+'">').join('')+'</datalist>'+
   '<label><input type="checkbox" id="f-approx" '+(d.approx?'checked':'')+'>Arrondir ma position sur la carte (environ 300 m)</label>'+
   '<div class="card"><b>Position sur la carte :</b> '+(d.lat!=null?'placée ✓':'<span style="color:var(--track)">pas encore placée</span>')+'<div class="row" style="margin-top:8px"><button data-act="place-home">'+(d.lat!=null?'Ajuster':'Placer')+' sur la carte</button></div></div>'+
@@ -315,6 +316,7 @@ function vPlus(){
   '<textarea id="recap" readonly aria-label="Texte du récap">'+esc(txt)+'</textarea><div class="row" style="margin-top:8px"><button class="pri" data-act="copy">Copier</button><a class="btn wa" href="'+esc('https://wa.me/?text='+encodeURIComponent(txt))+'" target="_blank" rel="noopener">Envoyer dans WhatsApp</a><span class="muted" id="copied"></span></div>'+
   '<h2 class="sec-t">Qui conduit le plus ?</h2><p class="muted">Trajets faits avec au moins un passager, sur les 4 dernières semaines.</p>'+
   (rows.length?'<table><tr><td>Famille</td><td class="n">Conduits</td><td style="width:30%"></td><td class="n">Passager</td></tr>'+rows.map(r=>'<tr><td>'+fname(r.f)+'</td><td class="n">'+r.drive+'</td><td><div class="ebar" style="width:'+(r.drive/mx*100)+'%"></div></td><td class="n">'+r.ride+'</td></tr>').join('')+'</table>':'<p class="muted">Pas encore de données.</p>');
+  h+='<h2 class="sec-t">Confidentialité</h2>'+privHtml();
   h+='<h2 class="sec-t">Installer l\'appli</h2>'+installHelp()+'<p><button class="ghost" data-act="intro-open">Revoir la présentation</button></p>';
   h+='<h2 class="sec-t">Organisateur</h2>'+vOrga();
   if(S.mode==='live')h+='<h2 class="sec-t">Groupe</h2><button class="ghost" data-act="leave">Changer de code de groupe</button>';
@@ -377,6 +379,19 @@ function renderGo(){
   const nm=p=>p.parent?(p.parent+(p.kids?' ('+p.kids+')':'')):(p.name||'Arrivée');
   el.innerHTML='<div class="box" role="dialog" aria-modal="true" aria-label="Lancer le GPS"><h2>GO · '+esc(S.go.title)+'</h2><ol class="steps" style="margin:6px 0 12px">'+st.map(p=>'<li><div><b>'+esc(nm(p))+'</b>'+(p.spot?'<br><span class="muted">'+esc(p.spot)+'</span>':'')+'</div></li>').join('')+'</ol><div style="display:grid;gap:8px"><a class="btn pri" style="justify-content:center;background:#1a73e8;border-color:#1a73e8;color:#fff" href="'+esc(g)+'" target="_blank" rel="noopener">Google Maps'+(st.length>1?' · tous les arrêts':'')+'</a><a class="btn" style="justify-content:center;background:#33ccff;border-color:#33ccff;color:#06293a" href="'+esc(w)+'" target="_blank" rel="noopener">Waze'+(st.length>1?' · 1er arrêt : '+esc(nm(first)):'')+'</a><a class="btn" style="justify-content:center" href="'+esc(a)+'" target="_blank" rel="noopener">Plans (iPhone)'+(st.length>1?' · 1er arrêt':'')+'</a></div><p class="small" style="margin-top:10px">Le GPS du téléphone prend le relais, avec le guidage vocal.</p><div class="row" style="justify-content:flex-end"><button class="ghost" data-act="go-close">Fermer</button></div></div>'
 }
+
+const PRIV=[['Entre parents du groupe','Vos informations ne sont visibles que par les parents qui ont le code du groupe. Elles ne sont jamais publiées sur internet.'],
+ ['Seulement des prénoms','Pas de nom de famille : juste votre prénom et celui de votre enfant.'],
+ ['Votre adresse, comme vous voulez','Une adresse ou un simple point de rendez-vous (une école, un carrefour). Par défaut, votre point sur la carte est arrondi à 300 m environ.'],
+ ['Téléphone facultatif','Il sert uniquement aux autres parents pour vous appeler ou vous écrire sur WhatsApp au sujet des trajets.'],
+ ['Rien n\'est vendu','Pas de publicité, pas de compte à créer, aucune donnée revendue.'],
+ ['Vous gardez la main','Vous modifiez ou supprimez votre fiche quand vous voulez, et tout disparaît.']];
+function privHtml(){return '<div class="priv">'+PRIV.map(([t,p])=>'<div><svg width="22" height="22" viewBox="0 0 24 24" style="flex:none"><circle cx="12" cy="12" r="11" fill="#1f8f5a"/><path d="M7 12.4l3.2 3.1L17 8.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><p><b>'+esc(t)+'</b><br><span class="muted">'+esc(p)+'</span></p></div>').join('')+'</div>'}
+function renderPriv(){
+  let el=document.getElementById('privsheet');
+  if(!S.privacy){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='privsheet';el.className='modal';document.body.appendChild(el)}
+  el.innerHTML='<div class="box" role="dialog" aria-modal="true" aria-label="Confidentialité" style="max-height:88vh;overflow:auto"><div class="pic" style="height:130px;background:#e8f5ee"><svg viewBox="0 0 200 120" width="200"><path d="M100 12l46 16v30c0 28-20 46-46 54-26-8-46-26-46-54V28z" fill="#1f8f5a"/><rect x="82" y="55" width="36" height="30" rx="5" fill="#fff"/><path d="M88 55v-8a12 12 0 0 1 24 0v8" fill="none" stroke="#fff" stroke-width="6"/><circle cx="100" cy="69" r="4.5" fill="#1f8f5a"/><rect x="96.5" y="70" width="7" height="9" rx="2" fill="#1f8f5a"/></svg></div><h2>Vos infos restent entre parents</h2>'+privHtml()+'<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="pri" data-act="priv-ok" style="flex:1;justify-content:center">J\'ai compris</button></div></div>'}
 function renderIntro(){
   let el=document.getElementById('intro');
   if(S.intro==null||S.mode==='gate'||S.mode==='init'){if(el)el.remove();return}
@@ -455,9 +470,9 @@ function render(){
   $('mapwrap').classList.toggle('on',onMap||home);$('mapwrap').classList.toggle('half',home);document.body.classList.toggle('home',home);$('app').style.display=onMap?'none':'';
   if(gate){$('app').innerHTML=S.mode==='init'?'<p class="muted">Chargement…</p>':vGate();return}
   if(onMap||home){document.documentElement.style.setProperty('--hh',(document.querySelector('header').offsetHeight+$('banner').offsetHeight)+'px');initMap();setTimeout(()=>{MAP&&MAP.invalidateSize();drawMap()},0)}
-  if(onMap){renderIntro();renderGo();return}
+  if(onMap){renderIntro();renderGo();renderPriv();return}
   $('app').innerHTML=({accueil:vHome,familles:vFams,semaine:vWeek,mine:vMine,famille:vFamily,remarques:vNotes,plus:vPlus}[S.tab]||vHome)();
-  renderIntro();renderGo();
+  renderIntro();renderGo();renderPriv();
   $('inst').style.display=DEFER?'inline-flex':'none'
 }
 
@@ -469,7 +484,7 @@ document.addEventListener('click',async e=>{
   const sel=S.sel,sid=sel&&sel.sid,date=sel&&sel.date,dir=S.dir;
   const seats=()=>Math.min(8,Math.max(1,+($('seats')?.value)||3));
   switch(a){
-  case'tab':if(S.carOn)stopCar();if(v==='famille'&&S.tab!=='famille'){S.draft=null;S.geo=null}if(v!=='carte'&&S.placing)S.placing=null;if(v==='semaine'&&S.tab!=='carte')S.route=null;S.tab=v;window.scrollTo({top:0});break;
+  case'tab':if(S.carOn)stopCar();if(v==='famille'&&!me()&&!LS.get('covoit-priv'))S.privacy=true;if(v==='famille'&&S.tab!=='famille'){S.draft=null;S.geo=null}if(v!=='carte'&&S.placing)S.placing=null;if(v==='semaine'&&S.tab!=='carte')S.route=null;S.tab=v;window.scrollTo({top:0});break;
   case'week':S.week+=+v;break;
   case'locate':{const f=fam(v);if(!f||f.lat==null)return note('Cette famille n\'a pas encore placé son point sur la carte.');S.focus=v;S.sel=null;S.route=null;S.backTab=S.tab;S.tab='carte';break}
   case'car':startCar();return;
@@ -481,6 +496,8 @@ document.addEventListener('click',async e=>{
   case'go-route':{const d=slotInfo(date,sid,dir).drivers.find(d=>d.uid===v);if(d){const pts=orderRoute(d,sid,dir);S.go={title:dir==='a'?'Trajet aller':'Trajet retour',stops:dir==='a'?pts.slice(1):pts.slice(1),names:pts.slice(1).map(p=>p.parent?(p.kids||p.parent):(p.name||''))}}break}
   case'go-close':S.go=null;break;
   case'verify':{const f=fam(v);if(f){f.verified=!f.verified;S.api.saveFam(v,JSON.parse(JSON.stringify(f)))}break}
+  case'priv-ok':S.privacy=false;LS.set('covoit-priv','1');break;
+  case'priv-open':S.privacy=true;break;
   case'bigmap':S.backTab='accueil';S.sel=null;S.route=null;S.tab='carte';break;
   case'intro-next':S.intro++;break;
   case'intro-prev':S.intro--;break;
