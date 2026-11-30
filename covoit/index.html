@@ -419,7 +419,7 @@ function vNotes(){
   return h}
 
 
-function liveCell(u,f){const L=liveOf(f);if(!L)return '';const m=me(),d=slotInfo(L.d,L.s,L.r).drivers.find(d=>d.uid===u),free=d?d.free:L.n,bk=m&&u!==S.uid?eff(m,L.d,L.s,L.r):null,booked=bk&&bk.k==='need'&&bk.w===u;
+function liveCell(u,f){const L=liveOf(f);if(!L){if(u===S.uid&&nowSlot()){const n=nowSlot();return '<button class="live-btn" data-act="live-ready-fam" style="min-height:36px;padding:4px 12px;margin:0 0 6px"><span class="ldot blink"></span>Je suis prêt à partir ('+(n.dir==='a'?'aller '+esc(n.s.start):'retour '+esc(n.s.end))+')</button><br>'}return ''}const m=me(),d=slotInfo(L.d,L.s,L.r).drivers.find(d=>d.uid===u),free=d?d.free:L.n,bk=m&&u!==S.uid?eff(m,L.d,L.s,L.r):null,booked=bk&&bk.k==='need'&&bk.w===u;
   return '<span style="display:flex;gap:6px;align-items:center;color:#1f8f5a;font-weight:700;font-size:14px;margin-bottom:2px"><span class="ldot'+(L.st==='ready'?' blink':'')+'" style="width:11px;height:11px"></span>'+(L.st==='ready'?'Prêt à partir':'En route')+' · '+Math.max(0,free)+' place(s)</span>'+(u!==S.uid&&m?(booked?'<span class="small" style="color:#1f8f5a">Réservé ✓</span><br>':(free>0?'<button class="pri" data-act="book-live" data-v="'+esc(u)+'" style="min-height:34px;padding:4px 12px;margin:2px 0 4px">Réserver</button><br>':'')):'')}
 function vFams(){
   const lv=f=>liveOf(f)?(f.live.st==='ready'?2:1):0;
@@ -560,6 +560,7 @@ document.addEventListener('click',async e=>{
   case'priv-ok':S.privacy=false;LS.set('covoit-priv','1');break;
   case'priv-open':S.privacy=true;break;
   case'live-ready':{const n=nowSlot();if(!n||!me())break;const seats=Math.min(8,Math.max(1,+($('lseats')?.value)||3));liveSave(d=>{d.rides=d.rides||{};d.rides[key(n.date,n.sid,n.dir)]={k:'offer',n:seats};d.live={st:'ready',d:n.date,s:n.sid,r:n.dir,n:seats,at:Date.now(),lat:null,lon:null}});return}
+  case'live-ready-fam':{const n=nowSlot();if(!n||!me())break;const seats=Math.min(8,Math.max(1,+me().seats||3));liveSave(d=>{d.rides=d.rides||{};d.rides[key(n.date,n.sid,n.dir)]={k:'offer',n:seats};d.live={st:'ready',d:n.date,s:n.sid,r:n.dir,n:seats,at:Date.now(),lat:null,lon:null}});return}
   case'live-go':liveSave(d=>{if(d.live){d.live.st='go';d.live.at=Date.now()}});lastSent=0;startWatch();return;
   case'live-cancel':{const Lm=liveOf(me());liveSave(d=>{if(Lm){d.rides=d.rides||{};d.rides[key(Lm.d,Lm.s,Lm.r)]={k:'none'}}d.live=null});stopWatch();return}
   case'live-stop':liveSave(d=>{d.live=null});stopWatch();return;
