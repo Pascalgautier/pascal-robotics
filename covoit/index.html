@@ -99,7 +99,7 @@ td{padding:6px 6px;border-top:1px solid var(--line)}td.n{text-align:right;white-
 .sec-t{font-size:26px;margin:22px 0 6px}
 .vpin{background:#cf4126;color:#fff;border:2px solid #fff;border-radius:14px;font:700 13px "Barlow Condensed",sans-serif;padding:2px 8px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3);transform:translate(-50%,-50%);display:inline-block}
 .vp{position:relative;width:44px;height:56px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}.vp span{position:absolute;top:56px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff;font:700 13px 'Barlow Condensed',sans-serif;padding:2px 8px;border-radius:10px;border:2px solid #fff}
-.poles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:4px 0 10px}.pole{border-radius:12px;padding:10px 12px;color:#fff}.pole b{display:block;font:700 19px 'Barlow Condensed',sans-serif}.pole span{font-size:13px;opacity:.95}
+.poles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:4px 0 10px}.pole{border-radius:12px;padding:10px 12px;color:#fff;display:block;text-align:left;width:100%;min-height:0;font:inherit}.pole b{display:block;font:700 19px 'Barlow Condensed',sans-serif}.pole span{font-size:13px;opacity:.95}
 .fams thead td{font-weight:600;color:var(--mute);font-size:13px}.fams tbody tr:hover{background:var(--card)}.fams td{vertical-align:top;padding:10px 6px}
 @media(max-width:640px){.fams thead{display:none}.fams tr{display:grid;border-top:1px solid var(--line);padding:8px 4px}.fams td{border:0;padding:2px 0;display:grid;grid-template-columns:90px minmax(0,1fr)}.fams td::before{content:attr(data-l);color:var(--mute);font-size:13px}}
 .carpin{position:relative;width:40px;height:40px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.4))}.carpin span{position:absolute;top:42px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#cf4126;color:#fff;font:700 13px 'Barlow Condensed',sans-serif;padding:2px 8px;border-radius:10px;border:2px solid #fff}
@@ -187,7 +187,7 @@ async function geocode(q){
 }
 
 /* ---------- carte ---------- */
-let MAP=null,LAYER=null;
+let MAP=null,LAYER=null,VM={};
 function initMap(){
   if(MAP||!window.L)return;
   MAP=L.map('map',{zoomControl:false,attributionControl:true}).setView([48.07,-0.765],13);
@@ -208,7 +208,7 @@ function drawMap(){
   const pts=[];
   for(const v of S.config.venues){if(v.lat==null)continue;pts.push([v.lat,v.lon]);const se=vSeason(v),col=se?se.col:'#cf4126';
     const pin='<svg width="44" height="56" viewBox="0 0 44 56"><path d="M22 54C22 54 3 33 3 20.5A19 19 0 0 1 41 20.5C41 33 22 54 22 54z" fill="'+col+'" stroke="#fff" stroke-width="3"/><circle cx="22" cy="20" r="13" fill="#fff"/>'+(se?se.ico:'<circle cx="22" cy="20" r="6" fill="'+col+'"/>')+'</svg>';
-    L.marker([v.lat,v.lon],{icon:L.divIcon({className:'',html:'<div class="vp">'+pin+'<span style="background:'+col+'">'+esc(se?se.tag:v.name)+'</span></div>',iconSize:[44,56],iconAnchor:[22,54]}),pane:'venues'}).addTo(LAYER).bindPopup('<b>'+esc(v.name)+'</b>'+(se?'<br>'+esc(se.sub)+'<br>Entraînements '+(se===SEASON.stade?'plutôt l\'été':'plutôt l\'hiver'):''))}
+    VM[v.id]=L.marker([v.lat,v.lon],{icon:L.divIcon({className:'',html:'<div class="vp">'+pin+'<span style="background:'+col+'">'+esc(se?se.tag:v.name)+'</span></div>',iconSize:[44,56],iconAnchor:[22,54]}),pane:'venues'}).addTo(LAYER).bindPopup('<b>'+esc(v.name)+'</b>'+(se?'<br>'+esc(se.sub)+'<br>Entraînements '+(se===SEASON.stade?'plutôt l\'été':'plutôt l\'hiver'):''))}
   for(const[uid,f]of Object.entries(S.fams)){if(f.lat==null)continue;pts.push([f.lat,f.lon]);const mine=uid===S.uid,r=role[uid];
     const col=mine?'#cf4126':r==='drv'?'#14304a':r==='seek'?'#7b4fc9':'#8796a5';
     if(f.approx)L.circle([f.lat,f.lon],{radius:180,color:col,weight:0,fillOpacity:.12}).addTo(LAYER);
@@ -216,6 +216,7 @@ function drawMap(){
     m.bindTooltip(String(f.parent||'?'),{permanent:true,direction:'top',offset:[0,-8]});
     m.on('click',()=>{if(!S.placing)showPop(uid)})}
   if(S.route){const ll=S.route.map(p=>[p.lat,p.lon]);L.polyline(ll,{color:'#cf4126',weight:5,dashArray:'10 8'}).addTo(LAYER);ll.forEach((p,i)=>{if(i&&i<ll.length-1)L.marker(p,{icon:L.divIcon({className:'',html:'<span class="num">'+i+'</span>',iconSize:[0,0]}),interactive:false}).addTo(LAYER)});MAP.fitBounds(ll,{padding:[60,60]})}
+  else if(S.focusVenue&&VM[S.focusVenue]){const mk=VM[S.focusVenue];MAP.setView(mk.getLatLng(),16);setTimeout(()=>mk.openPopup(),60);S.focusVenue=null;S.fitted=true}
   else if(S.focus&&fam(S.focus)&&fam(S.focus).lat!=null){const f=fam(S.focus),u=S.focus;MAP.setView([f.lat,f.lon],16);setTimeout(()=>showPop(u),60);S.focus=null;S.fitted=true}
   else if(!S.fitted&&pts.length){MAP.fitBounds(pts,{padding:[50,50],maxZoom:14});S.fitted=true}
   const bar=$('mapbar');bar.className=S.placing?'place':'';
@@ -291,7 +292,7 @@ function vFamily(){
   '<label for="f-quart">Quartier</label><input id="f-quart" list="quartiers" value="'+esc(d.quartier||'')+'" placeholder="Hilard"><datalist id="quartiers">'+["Centre-ville", "Hilard", "Saint-Nicolas", "Avesnières", "Bourny", "Les Pommeraies", "Grenoux", "Thévalles", "Pavement", "Le Ferrié", "Les Fourches", "Kellermann", "La Gare", "Saint-Pierre", "Changé", "Saint-Berthevin", "Bonchamp", "L'Huisserie", "Louverné"].map(q=>'<option value="'+esc(q)+'">').join('')+'</datalist>'+
   '<label><input type="checkbox" id="f-approx" '+(d.approx?'checked':'')+'>Arrondir ma position sur la carte (environ 300 m)</label>'+
   '<div class="card"><b>Position sur la carte :</b> '+(d.lat!=null?'placée ✓':'<span style="color:var(--track)">pas encore placée</span>')+'<div class="row" style="margin-top:8px"><button data-act="place-home">'+(d.lat!=null?'Ajuster':'Placer')+' sur la carte</button></div></div>'+
-  '<div class="row" style="margin-top:14px"><button class="pri" data-act="save-fam">Enregistrer ma fiche</button>'+(me()?'<button class="ghost" data-act="del-fam">Supprimer ma fiche</button>':'')+'</div>'+
+  '<div class="row" style="margin-top:14px"><button class="pri" data-act="save-fam" style="font-size:17px;padding:12px 28px">Envoyer</button>'+(me()?'<button class="ghost" data-act="del-fam">Supprimer ma fiche</button>':'')+'</div>'+
   (S.confirmDel?'<div class="alert">Supprimer votre fiche et tous vos trajets ?<div class="row" style="margin-top:8px"><button class="pri" data-act="del-yes">Oui, supprimer</button><button data-act="del-no">Annuler</button></div></div>':'')}
 function recapText(){
   const m=monday(S.week),sl=weekSlots(S.week);let t='🚗 Covoiturage athlé · semaine du '+m.getDate()+' '+MONTHS[m.getMonth()]+'\n';
@@ -337,14 +338,19 @@ function vGate(){
 
 
 function nextSlot(){const st=new Date();st.setHours(0,0,0,0);const en=new Date(st);en.setDate(st.getDate()+7);const now=new Date();const hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');return slotsBetween(st,en).find(x=>x.date>todayIso()||x.s.end>hm)}
+
+function meCard(){
+  const m=me();
+  if(!m)return '<div class="card" style="border:2px solid var(--track);text-align:center"><b style="font-size:18px">Pas encore inscrit ?</b><p class="muted" style="margin:4px 0 10px">Prénom, enfant, téléphone, adresse : 1 minute.</p><button class="pri" data-act="tab" data-v="famille" style="font-size:18px;padding:12px 32px">S\'inscrire</button></div>';
+  return '<div class="card" style="border:2px solid var(--track)"><span class="small">Ma fiche</span><div style="font-size:18px"><b>'+esc(m.parent||'')+'</b>'+(roleTxt(m)?', '+esc(roleTxt(m)):(m.kids?' ('+esc(m.kids)+')':''))+'</div><div class="muted">'+esc(m.phone||'')+(m.spot?' · '+esc(m.spot):'')+(m.quartier?' · quartier '+esc(m.quartier):'')+'</div><div class="row" style="margin-top:8px">'+(m.lat!=null?'<button class="sec" data-act="locate" data-v="'+esc(S.uid)+'">Voir chez moi sur la carte</button>':'')+'<button data-act="tab" data-v="famille">Modifier</button><button data-act="share">Partager l\'appli</button></div></div>'}
 function vHome(){
   const m=me(),n=nextSlot();
-  let h='<div class="poles"><div class="pole" style="background:#F5A300;color:#1b1300"><b>Stade · l\'été</b><span>Stade Manuela Montebrun, près de la gare</span></div><div class="pole" style="background:#1F6FD1"><b>Palindrome · l\'hiver</b><span>Quartier Saint-Nicolas</span></div></div><div class="card" style="display:flex;gap:12px;align-items:center;border-color:#cf4126"><svg width="44" height="44" viewBox="0 0 40 40" style="flex:none"><circle cx="20" cy="20" r="18" fill="#cf4126"/><rect x="10" y="17" width="20" height="9" rx="2.5" fill="#fff"/><path d="M13 17l3-5h8l3 5z" fill="#fff"/><circle cx="14.5" cy="26.5" r="2.6" fill="#14304a"/><circle cx="25.5" cy="26.5" r="2.6" fill="#14304a"/></svg><div style="flex:1"><b>Bientôt : suivre la voiture en direct</b><br><span class="muted">Comme sur Uber, les enfants voient arriver la voiture.</span></div><button class="pri" data-act="car" style="flex:none">Voir l\'aperçu</button></div><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="small">Tout tourne autour de ces deux lieux</span><button class="ghost" data-act="bigmap" style="min-height:36px;padding:6px 12px">Agrandir la carte</button></div>';
+  let h='<div class="poles"><button class="pole" data-act="venue" data-v="stade" style="background:#F5A300;color:#1b1300;border:0"><b>Stade · l\'été ›</b><span>Stade Manuela Montebrun, près de la gare</span></button><button class="pole" data-act="venue" data-v="palin" style="background:#1F6FD1;border:0"><b>Palindrome · l\'hiver ›</b><span>Quartier Saint-Nicolas</span></button></div>'+meCard()+'<div class="card" style="display:flex;gap:12px;align-items:center;border-color:#cf4126"><svg width="44" height="44" viewBox="0 0 40 40" style="flex:none"><circle cx="20" cy="20" r="18" fill="#cf4126"/><rect x="10" y="17" width="20" height="9" rx="2.5" fill="#fff"/><path d="M13 17l3-5h8l3 5z" fill="#fff"/><circle cx="14.5" cy="26.5" r="2.6" fill="#14304a"/><circle cx="25.5" cy="26.5" r="2.6" fill="#14304a"/></svg><div style="flex:1"><b>Bientôt : suivre la voiture en direct</b><br><span class="muted">Comme sur Uber, les enfants voient arriver la voiture.</span></div><button class="pri" data-act="car" style="flex:none">Voir l\'aperçu</button></div><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="small">Tout tourne autour de ces deux lieux</span><button class="ghost" data-act="bigmap" style="min-height:36px;padding:6px 12px">Agrandir la carte</button></div>';
   h+='<h2 style="font-size:32px;margin:8px 0 6px">Les parents s\'organisent pour emmener les enfants à l\'athlé</h2><p class="muted" style="margin:0">Stade Manuela Montebrun et Palindrome. Personne ne fait tous les trajets : chacun propose une place quand il peut.</p>';
   if(n){const v=venue(n.s.venueId),[ca,ta]=legStatus(n.date,n.sid,'a'),[cr,tr]=legStatus(n.date,n.sid,'r');
     h+='<div class="card" style="margin-top:16px"><span class="small">Prochain entraînement</span><h3 style="font-size:24px;margin:2px 0">'+cap(fmtD(n.date))+' · '+esc(n.s.start)+'</h3><div class="muted">'+esc(v.name)+(n.s.group?' · '+esc(n.s.group):'')+'</div><div class="legs"><button class="leg '+ca+'" data-act="open" data-d="'+n.date+'" data-s="'+esc(n.sid)+'" data-dir="a"><b>Aller</b><span>'+ta+'</span></button><button class="leg '+cr+'" data-act="open" data-d="'+n.date+'" data-s="'+esc(n.sid)+'" data-dir="r"><b>Retour</b><span>'+tr+'</span></button></div></div>'}
   h+='<h3 style="font-size:24px;margin-top:20px">Comment ça marche</h3><ol class="steps"><li><div><b>Je crée ma fiche</b><br><span class="muted">Mon prénom, celui de mon enfant, mon téléphone et mon quartier.</span></div></li><li><div><b>Je choisis un entraînement</b><br><span class="muted">Je propose des places dans ma voiture, ou j\'en réserve une chez un parent proche.</span></div></li><li><div><b>Tout le monde voit qui emmène qui</b><br><span class="muted">Le récap de la semaine part dans le groupe WhatsApp.</span></div></li></ol>';
-  h+='<div class="row" style="margin-top:8px">'+(m?'':'<button class="pri" data-act="tab" data-v="famille">Créer ma fiche</button>')+'<button class="'+(m?'pri':'sec')+'" data-act="tab" data-v="semaine">Voir la semaine</button></div>';
+  h+='<div class="row" style="margin-top:8px">'+(m?'':'<button class="pri" data-act="tab" data-v="famille">S\'inscrire</button>')+'<button class="'+(m?'pri':'sec')+'" data-act="tab" data-v="semaine">Voir la semaine</button></div>';
   return h}
 const INTRO=[
  {t:'Bienvenue !',p:'Covoit\' Athlé, c\'est l\'appli des parents pour emmener les enfants à l\'athlétisme, au stade ou au Palindrome.',pic:'<svg viewBox="0 0 200 120" width="220"><rect x="20" y="20" width="160" height="80" rx="40" fill="none" stroke="#cf4126" stroke-width="12"/><rect x="34" y="34" width="132" height="52" rx="26" fill="none" stroke="#fff" stroke-width="2"/><rect x="72" y="54" width="56" height="20" rx="5" fill="#fff"/><path d="M80 54l7-12h26l7 12z" fill="#fff"/><circle cx="84" cy="76" r="6" fill="#cf4126"/><circle cx="116" cy="76" r="6" fill="#cf4126"/></svg>'},
@@ -355,7 +361,7 @@ function renderIntro(){
   if(S.intro==null||S.mode==='gate'||S.mode==='init'){if(el)el.remove();return}
   if(!el){el=document.createElement('div');el.id='intro';el.className='modal';document.body.appendChild(el)}
   const i=Math.max(0,Math.min(INTRO.length-1,S.intro)),s=INTRO[i],last=i===INTRO.length-1;
-  el.innerHTML='<div class="box" role="dialog" aria-modal="true" aria-label="Présentation"><div class="pic">'+s.pic+'</div><h2>'+esc(s.t)+'</h2><p class="muted" style="font-size:16px">'+esc(s.p)+'</p><div class="dots">'+INTRO.map((_,k)=>'<i class="'+(k===i?'on':'')+'"></i>').join('')+'</div><div class="row" style="justify-content:space-between">'+(i?'<button class="ghost" data-act="intro-prev">Retour</button>':'<button class="ghost" data-act="intro-end">Passer</button>')+(last?(DEFER?'<button class="pri" data-act="install">Installer</button>':'')+'<button class="'+(DEFER?'':'pri')+'" data-act="intro-end">C\'est parti</button>':'<button class="pri" data-act="intro-next">Suivant</button>')+'</div></div>'
+  el.innerHTML='<div class="box" role="dialog" aria-modal="true" aria-label="Présentation"><div class="pic">'+s.pic+'</div><h2>'+esc(s.t)+'</h2><p class="muted" style="font-size:16px">'+esc(s.p)+'</p>'+(last?'<label style="font-weight:500;font-size:14px"><input type="checkbox" id="intro-never" data-act="intro-never"'+(LS.get('covoit-intro2')==='never'?' checked':'')+'>Ne plus afficher au démarrage</label>':'')+'<div class="dots">'+INTRO.map((_,k)=>'<i class="'+(k===i?'on':'')+'"></i>').join('')+'</div><div class="row" style="justify-content:space-between">'+(i?'<button class="ghost" data-act="intro-prev">Retour</button>':'<button class="ghost" data-act="intro-end">Passer</button>')+(last?(DEFER?'<button class="pri" data-act="install">Installer</button>':'')+'<button class="'+(DEFER?'':'pri')+'" data-act="intro-end">C\'est parti</button>':'<button class="pri" data-act="intro-next">Suivant</button>')+'</div></div>'
 }
 
 
@@ -371,6 +377,7 @@ function vNotes(){
 function vFams(){
   const list=Object.entries(S.fams).sort((a,b)=>(a[0]===S.uid?-1:b[0]===S.uid?1:(a[1].parent||'').localeCompare(b[1].parent||'')));
   let h='<div class="row" style="justify-content:space-between"><h2 class="sec-t" style="margin:0">Les familles · '+list.length+'</h2><button class="pri" data-act="tab" data-v="famille">'+(me()?'Modifier ma fiche':'Créer ma fiche')+'</button></div><p class="muted">Touchez une famille pour la voir sur la carte.</p>';
+  if(S.justSaved){S.justSaved=false;h+='<div class="good"><b>C\'est envoyé !</b> Votre fiche est dans le tableau. Invitez les autres parents :<div class="row" style="margin-top:8px"><button class="pri" data-act="share">Partager l\'appli</button></div></div>'}
   if(!list.length)return h+'<p class="muted">Aucune famille inscrite pour l\'instant.</p>';
   h+='<table class="fams"><thead><tr><td>Parent</td><td>Enfant</td><td>Téléphone</td><td>Email</td><td>Adresse</td></tr></thead><tbody>';
   for(const[u,f]of list){const role=cap((f.role&&f.role!=='parent')?f.role:'parent');
@@ -443,13 +450,16 @@ document.addEventListener('click',async e=>{
   switch(a){
   case'tab':if(S.carOn)stopCar();if(v==='famille'&&S.tab!=='famille'){S.draft=null;S.geo=null}if(v!=='carte'&&S.placing)S.placing=null;if(v==='semaine'&&S.tab!=='carte')S.route=null;S.tab=v;window.scrollTo({top:0});break;
   case'week':S.week+=+v;break;
-  case'locate':{const f=fam(v);if(!f||f.lat==null)return note('Cette famille n\'a pas encore placé son point sur la carte.');S.focus=v;S.sel=null;S.route=null;S.backTab='familles';S.tab='carte';break}
+  case'locate':{const f=fam(v);if(!f||f.lat==null)return note('Cette famille n\'a pas encore placé son point sur la carte.');S.focus=v;S.sel=null;S.route=null;S.backTab=S.tab;S.tab='carte';break}
   case'car':startCar();return;
   case'car-stop':stopCar();S.tab=S.backTab||'accueil';break;
+  case'venue':S.focusVenue=v;S.sel=null;S.route=null;S.backTab='accueil';S.tab='carte';break;
+  case'share':{const url=location.origin+location.pathname,txt="Covoiturage athlé : les parents s'organisent pour emmener les enfants au stade et au Palindrome. Inscris-toi ici :";try{if(navigator.share){await navigator.share({title:"Covoit' Athlé Laval",text:txt,url});return}}catch(err){return}location.href='https://wa.me/?text='+encodeURIComponent(txt+' '+url);return}
+  case'intro-never':LS.set('covoit-intro2',$('intro-never').checked?'never':null);return;
   case'bigmap':S.backTab='accueil';S.sel=null;S.route=null;S.tab='carte';break;
   case'intro-next':S.intro++;break;
   case'intro-prev':S.intro--;break;
-  case'intro-end':S.intro=null;LS.set('covoit-intro','1');break;
+  case'intro-end':S.intro=null;break;
   case'intro-open':S.intro=0;break;
   case'note-send':{const t=($('n-text').value||'').trim().slice(0,2000);if(t.length<3)return note('Écrivez votre remarque avant d\'envoyer.');const who=($('n-who').value||me()?.parent||'').trim().slice(0,40),kind=$('n-kind').value;S.noteDraft='';
     if(S.mode==='live'){S.api.addNote({text:t,who,kind,at:Date.now()});S.noteSent=true}
@@ -477,7 +487,7 @@ document.addEventListener('click',async e=>{
   case'geo-pick':{readDraft();const r=S.geo&&S.geo[+v];if(r){S.draft.lat=r.lat;S.draft.lon=r.lon;S.draft.spot=r.label;S.geo=null}break}
   case'save-fam':{readDraft();const d=S.draft;if(!d.parent.trim())return note('Indiquez au moins le prénom du parent.');
     let lat=d.lat,lon=d.lon;if(d.approx&&lat!=null){lat=+(Math.round(lat/.003)*.003).toFixed(4);lon=+(Math.round(lon/.004)*.004).toFixed(4)}
-    const old=me()||{};S.note='';saveMine({...old,role:d.role||'parent',email:d.email||'',quartier:d.quartier||'',parent:d.parent.trim(),kids:d.kids.trim(),phone:d.phone.trim(),spot:d.spot.trim(),seats:d.seats,approx:d.approx,lat,lon,rec:old.rec||{},rides:old.rides||{}});S.draft=null;S.geo=null;S.tab='familles';return}
+    const old=me()||{};S.note='';saveMine({...old,role:d.role||'parent',email:d.email||'',quartier:d.quartier||'',parent:d.parent.trim(),kids:d.kids.trim(),phone:d.phone.trim(),spot:d.spot.trim(),seats:d.seats,approx:d.approx,lat,lon,rec:old.rec||{},rides:old.rides||{}});S.draft=null;S.geo=null;S.justSaved=true;S.tab='familles';window.scrollTo({top:0});break}
   case'del-fam':S.confirmDel=true;break;
   case'del-no':S.confirmDel=false;break;
   case'del-yes':S.confirmDel=false;delete S.fams[S.uid];S.draft=null;S.api.delFam(S.uid);break;
@@ -560,7 +570,7 @@ async function startLive(code){
 }
 
 /* ---------- démarrage ---------- */
-if(!LS.get('covoit-intro')||/intro/.test(location.search+location.hash))S.intro=0;
+if(LS.get('covoit-intro2')!=='never'||/intro/.test(location.search+location.hash))S.intro=0;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(!CFG.firebase)startDemo();
 else{const c=LS.get('covoit-code');if(c)startLive(c);else{S.mode='gate';render()}}
