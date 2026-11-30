@@ -3,7 +3,14 @@
 // Pour la brancher : créer un projet Firebase (gratuit), puis coller ici l'objet de configuration web
 // donné par la console Firebase (Paramètres du projet > Vos applications > Configuration du SDK).
 window.COVOIT_CONFIG = {
-  firebase: null,
+  firebase: {
+    apiKey: "AIzaSyB-bRsJq0Quh-76aN_PdwP9sV72Mge_LvQ",
+    authDomain: "covoit-athle.firebaseapp.com",
+    projectId: "covoit-athle",
+    storageBucket: "covoit-athle.firebasestorage.app",
+    messagingSenderId: "56819108978",
+    appId: "1:56819108978:web:c70d0c08d30e21a4e946eb"
+  },
   // Exemple :
   // firebase: { apiKey: "AIza...", authDomain: "covoit-athle.firebaseapp.com", projectId: "covoit-athle", appId: "1:123:web:abc" },
 
