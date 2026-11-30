@@ -216,8 +216,8 @@ function drawMap(){
     m.bindTooltip(String(f.parent||'?'),{permanent:true,direction:'top',offset:[0,-8]});
     m.on('click',()=>{if(!S.placing)showPop(uid)})}
   if(S.route){const ll=S.route.map(p=>[p.lat,p.lon]);L.polyline(ll,{color:'#cf4126',weight:5,dashArray:'10 8'}).addTo(LAYER);ll.forEach((p,i)=>{if(i&&i<ll.length-1)L.marker(p,{icon:L.divIcon({className:'',html:'<span class="num">'+i+'</span>',iconSize:[0,0]}),interactive:false}).addTo(LAYER)});MAP.fitBounds(ll,{padding:[60,60]})}
-  else if(S.focusVenue&&VM[S.focusVenue]){const mk=VM[S.focusVenue];MAP.setView(mk.getLatLng(),16);setTimeout(()=>mk.openPopup(),60);S.focusVenue=null;S.fitted=true}
-  else if(S.focus&&fam(S.focus)&&fam(S.focus).lat!=null){const f=fam(S.focus),u=S.focus;MAP.setView([f.lat,f.lon],16);setTimeout(()=>showPop(u),60);S.focus=null;S.fitted=true}
+  else if(S.focusVenue&&VM[S.focusVenue]){const mk=VM[S.focusVenue];MAP.once('moveend',()=>setTimeout(()=>mk.openPopup(),100));MAP.setView(mk.getLatLng(),16);S.focusVenue=null;S.fitted=true}
+  else if(S.focus&&fam(S.focus)&&fam(S.focus).lat!=null){const f=fam(S.focus),u=S.focus;MAP.once('moveend',()=>setTimeout(()=>showPop(u),100));MAP.setView([f.lat,f.lon],16);S.focus=null;S.fitted=true}
   else if(!S.fitted&&pts.length){MAP.fitBounds(pts,{padding:[50,50],maxZoom:14});S.fitted=true}
   const bar=$('mapbar');bar.className=S.placing?'place':'';
   if(S.carOn){bar.className='';bar.innerHTML='<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><span class="pill" style="margin:0 0 4px;background:#F5A300;color:#1b1300">Aperçu · bientôt dans l\'appli</span><br><b>La voiture de Pascal en direct</b>'+(S.carInfo&&S.carInfo.via.length?'<br><span class="small">passe prendre '+esc(S.carInfo.via.join(' et '))+'</span>':'')+'<br><span id="carEta" class="muted">Calcul du trajet…</span></div><button data-act="car-stop" style="flex:none">Fermer</button></div>'}
