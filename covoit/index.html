@@ -156,7 +156,7 @@ const contact=(f,txt)=>{if(!f||!f.phone)return '<span class="muted">pas de tÃ©lÃ
 const key=(date,sid,dir)=>date+'_'+sid+'_'+dir;
 const rid=()=>Math.random().toString(36).slice(2,9);
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,32)}
-const normCode=c=>String(c||'').trim().toUpperCase().replace(/\s+/g,'');
+const normCode=c=>String(c||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 
 /* ---------- logique covoiturage ---------- */
 function eff(f,date,sid,dir){const o=f.rides&&f.rides[key(date,sid,dir)];if(o&&o.k!=='auto')return o.k==='none'?null:o;return(f.rec&&f.rec[sid+'_'+dir])||null}
