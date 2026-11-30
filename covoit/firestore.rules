@@ -23,7 +23,10 @@ service cloud.firestore {
       }
       match /families/{uid} {
         allow read: if signedIn();
-        allow write: if signedIn() && (request.auth.uid == uid || isOrg());
+        // Le macaron bleu (verified) ne peut être posé ou retiré que par l'organisateur.
+        allow create: if isOrg() || (signedIn() && request.auth.uid == uid && request.resource.data.get('verified', false) == false);
+        allow update: if isOrg() || (signedIn() && request.auth.uid == uid && request.resource.data.get('verified', false) == resource.data.get('verified', false));
+        allow delete: if isOrg() || (signedIn() && request.auth.uid == uid);
       }
     }
   }
