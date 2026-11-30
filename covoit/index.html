@@ -111,6 +111,9 @@ td{padding:6px 6px;border-top:1px solid var(--line)}td.n{text-align:right;white-
 .ldot{width:14px;height:14px;border-radius:50%;background:#1fb85a;display:inline-block;flex:none;box-shadow:0 0 0 3px rgba(31,184,90,.25)}.ldot.blink{animation:blink 1s ease-in-out infinite}@keyframes blink{50%{opacity:.2}}
 .pulse{animation:blink 1s ease-in-out infinite}.livecard{border:2px solid #1fb85a}.live-btn{background:#1fb85a;border-color:#1fb85a;color:#fff;font-size:16px}.live-btn .ldot{background:#fff;box-shadow:none}.ltip{background:#1fb85a;color:#fff;border-color:#1fb85a}.ltip::before{border-top-color:#1fb85a}
 .nbadge{position:absolute;top:6px;left:50%;margin-left:6px;background:#cf4126;color:#fff;border-radius:10px;font:700 11px Barlow;padding:1px 6px}nav.bar button{position:relative}
+.cdcard{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#14304a;color:#fff;border:0;border-radius:16px;padding:14px 16px;margin:4px 0 14px;text-align:left;font-weight:500}.cdbig{font:700 34px/1.05 'Barlow Condensed',sans-serif;color:#7be0a0}.cddays{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:14px}.cddays i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.35)}.cddays i.on{background:#7be0a0}.cddays b{margin-left:6px}
+.leg .lcd{float:right;font-weight:700;color:#1f8f5a}
+.mcd{display:inline-block;background:#1f8f5a;color:#fff;border-radius:6px;padding:0 4px;font-size:10px;line-height:15px;margin-left:3px}
 .num{background:#cf4126;color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font:700 13px Barlow;border:2px solid #fff;transform:translate(-50%,-50%)}
 .leaflet-tooltip{font:600 13px Barlow,sans-serif}
 @media(max-width:480px){.legs,.grid2{grid-template-columns:minmax(0,1fr)}.slot{grid-template-columns:64px minmax(0,1fr)}.slot .t{font-size:27px}}
@@ -216,6 +219,7 @@ function initMap(){
 }
 function drawMap(){
   if(!MAP)return;LAYER.clearLayers();
+  const NXO=nextOfferByUid();
   const info=S.sel?slotInfo(S.sel.date,S.sel.sid,S.dir):null,role={};
   if(info){for(const d of info.drivers)role[d.uid]='drv';for(const n of info.seekers)role[n.uid]='seek'}
   const pts=[];
@@ -223,12 +227,12 @@ function drawMap(){
     const pin='<svg width="44" height="56" viewBox="0 0 44 56"><path d="M22 54C22 54 3 33 3 20.5A19 19 0 0 1 41 20.5C41 33 22 54 22 54z" fill="'+col+'" stroke="#fff" stroke-width="3"/><circle cx="22" cy="20" r="13" fill="#fff"/>'+(se?se.ico:'<circle cx="22" cy="20" r="6" fill="'+col+'"/>')+'</svg>';
     VM[v.id]=L.marker([v.lat,v.lon],{icon:L.divIcon({className:'',html:'<div class="vp">'+pin+'<span style="background:'+col+'">'+esc(se?se.tag:v.name)+'</span></div>',iconSize:[44,56],iconAnchor:[22,54]}),pane:'venues'}).addTo(LAYER).bindPopup('<b>'+esc(v.name)+'</b>'+(se?'<br>'+esc(se.sub)+'<br>Entraînements '+(se===SEASON.stade?'plutôt l\'été':'plutôt l\'hiver'):'')+navBtns(v.lat,v.lon,'arrivée : '+v.name),{maxWidth:300})}
   for(const[uid,f]of Object.entries(S.fams)){const Lv=liveOf(f);
-    if(Lv){const at=Lv.st==='go'&&Lv.lat!=null?[Lv.lat,Lv.lon]:(f.lat!=null?[f.lat,f.lon]:null);if(at){pts.push(at);if(Lv.st==='ready')L.circleMarker(at,{radius:22,color:'#1fb85a',weight:0,fillColor:'#1fb85a',fillOpacity:.3,className:'pulse',interactive:false}).addTo(LAYER);const lm=L.circleMarker(at,{radius:12,color:'#fff',weight:3,fillColor:'#1fb85a',fillOpacity:1,className:Lv.st==='ready'?'pulse':''}).addTo(LAYER);lm.bindTooltip(String(f.parent||'?')+(Lv.st==='ready'?' · prêt':' · en route'),{permanent:true,direction:'top',offset:[0,-12],className:'ltip'});lm.on('click',()=>{if(!S.placing)showPop(uid)});continue}}
+    if(Lv){const at=Lv.st==='go'&&Lv.lat!=null?[Lv.lat,Lv.lon]:(f.lat!=null?[f.lat,f.lon]:null);if(at){pts.push(at);if(Lv.st==='ready')L.circleMarker(at,{radius:22,color:'#1fb85a',weight:0,fillColor:'#1fb85a',fillOpacity:.3,className:'pulse',interactive:false}).addTo(LAYER);const lm=L.circleMarker(at,{radius:12,color:'#fff',weight:3,fillColor:'#1fb85a',fillOpacity:1,className:Lv.st==='ready'?'pulse':''}).addTo(LAYER);lm.bindTooltip(esc(f.parent||'?')+(Lv.st==='ready'?' · prêt':' · en route'),{permanent:true,direction:'top',offset:[0,-12],className:'ltip'});lm.on('click',()=>{if(!S.placing)showPop(uid)});continue}}
     if(f.lat==null)continue;pts.push([f.lat,f.lon]);const mine=uid===S.uid,r=role[uid];
     const col=mine?'#cf4126':r==='drv'?'#14304a':r==='seek'?'#7b4fc9':'#8796a5';
     if(f.approx)L.circle([f.lat,f.lon],{radius:180,color:col,weight:0,fillOpacity:.12}).addTo(LAYER);
     const m=L.circleMarker([f.lat,f.lon],{radius:mine?10:8,color:'#fff',weight:2,fillColor:col,fillOpacity:1}).addTo(LAYER);
-    m.bindTooltip(String(f.parent||'?'),{permanent:true,direction:'top',offset:[0,-8]});
+    {const nx=NXO[uid];m.bindTooltip(esc(f.parent||'?')+(nx?' <span class="mcd">⏱ '+esc(cdMicro(nx.t-Date.now()))+'</span>':''),{permanent:true,direction:'top',offset:[0,-8]})}
     m.on('click',()=>{if(!S.placing)showPop(uid)})}
   if(S.route){const ll=S.route.map(p=>[p.lat,p.lon]);L.polyline(ll,{color:'#cf4126',weight:5,dashArray:'10 8'}).addTo(LAYER);ll.forEach((p,i)=>{if(i&&i<ll.length-1)L.marker(p,{icon:L.divIcon({className:'',html:'<span class="num">'+i+'</span>',iconSize:[0,0]}),interactive:false}).addTo(LAYER)});MAP.fitBounds(ll,{padding:[60,60]})}
   else if(S.focusVenue&&VM[S.focusVenue]){const mk=VM[S.focusVenue];MAP.once('moveend',()=>setTimeout(()=>mk.openPopup(),100));MAP.setView(mk.getLatLng(),16);S.focusVenue=null;S.fitted=true}
@@ -257,7 +261,7 @@ function vWeek(){
   if(!me()&&S.mode!=='demo')h+='<div class="card"><h4>Bienvenue !</h4><p class="muted">Commencez par créer votre fiche : prénoms, téléphone et position.</p><button class="pri" data-act="tab" data-v="famille">Créer ma fiche</button></div>';
   if(!sl.length)return h+'<div class="card"><h4>Aucun entraînement saisi</h4><p class="muted">'+(S.org?'Ajoutez les créneaux dans l\'onglet Plus.':'L\'organisateur n\'a pas encore saisi les horaires.')+'</p></div>';
   for(const x of sl){const v=venue(x.s.venueId);const[ca,ta]=legStatus(x.date,x.sid,'a'),[cr,tr]=legStatus(x.date,x.sid,'r');
-    h+='<div class="slot" style="'+(x.date<today?'opacity:.55':'')+'"><div class="t">'+esc(x.s.start)+'<small>→ '+esc(x.s.end)+'</small></div><div><h3>'+cap(fmtD(x.date))+'</h3><div class="meta">'+esc(v.name)+(x.s.group?' · '+esc(x.s.group):'')+'</div><div class="legs"><button class="leg '+ca+'" data-act="open" data-d="'+x.date+'" data-s="'+esc(x.sid)+'" data-dir="a"><b>Aller</b><span>'+ta+'</span></button><button class="leg '+cr+'" data-act="open" data-d="'+x.date+'" data-s="'+esc(x.sid)+'" data-dir="r"><b>Retour</b><span>'+tr+'</span></button></div></div></div>'}
+    h+='<div class="slot" style="'+(x.date<today?'opacity:.55':'')+'"><div class="t">'+esc(x.s.start)+'<small>→ '+esc(x.s.end)+'</small></div><div><h3>'+cap(fmtD(x.date))+'</h3><div class="meta">'+esc(v.name)+(x.s.group?' · '+esc(x.s.group):'')+'</div><div class="legs"><button class="leg '+ca+'" data-act="open" data-d="'+x.date+'" data-s="'+esc(x.sid)+'" data-dir="a"><b>Aller'+legCd(x,'a')+'</b><span>'+ta+'</span></button><button class="leg '+cr+'" data-act="open" data-d="'+x.date+'" data-s="'+esc(x.sid)+'" data-dir="r"><b>Retour'+legCd(x,'r')+'</b><span>'+tr+'</span></button></div></div></div>'}
   return h}
 function vSlot(){
   const{date,sid}=S.sel,dir=S.dir,s=S.sessions[sid];if(!s){S.sel=null;return vWeek()}
@@ -362,7 +366,7 @@ function meCard(){
   return '<div class="card" style="border:2px solid var(--track)"><span class="small">Ma fiche</span><div style="font-size:18px"><b>'+esc(m.parent||'')+'</b> '+vb(m)+(roleTxt(m)?', '+esc(roleTxt(m)):(m.kids?' ('+esc(m.kids)+')':''))+'</div><div class="muted">'+esc(m.phone||'')+(m.spot?' · '+esc(m.spot):'')+(m.quartier?' · quartier '+esc(m.quartier):'')+'</div><div class="row" style="margin-top:8px">'+(m.lat!=null?'<button class="sec" data-act="locate" data-v="'+esc(S.uid)+'">Voir chez moi sur la carte</button>':'')+'<button data-act="tab" data-v="famille">Modifier</button><button data-act="share">Partager l\'appli</button></div></div>'}
 function vHome(){
   const m=me(),n=nextSlot();
-  let h='<div class="poles"><button class="pole" data-act="venue" data-v="stade" style="background:#F5A300;color:#1b1300;border:0"><b>Stade · l\'été ›</b><span>Stade Manuela Montebrun, près de la gare</span></button><button class="pole" data-act="venue" data-v="palin" style="background:#1F6FD1;border:0"><b>Palindrome · l\'hiver ›</b><span>Quartier Saint-Nicolas</span></button></div>'+vLive()+meCard()+'<div class="card" style="display:flex;gap:12px;align-items:center;border-color:#cf4126"><svg width="44" height="44" viewBox="0 0 40 40" style="flex:none"><circle cx="20" cy="20" r="18" fill="#cf4126"/><rect x="10" y="17" width="20" height="9" rx="2.5" fill="#fff"/><path d="M13 17l3-5h8l3 5z" fill="#fff"/><circle cx="14.5" cy="26.5" r="2.6" fill="#14304a"/><circle cx="25.5" cy="26.5" r="2.6" fill="#14304a"/></svg><div style="flex:1"><b>Bientôt : suivre la voiture en direct</b><br><span class="muted">Comme sur Uber, les enfants voient arriver la voiture.</span></div><button class="pri" data-act="car" style="flex:none">Voir l\'aperçu</button></div><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="small">Tout tourne autour de ces deux lieux</span><button class="ghost" data-act="bigmap" style="min-height:36px;padding:6px 12px">Agrandir la carte</button></div>';
+  let h='<div class="poles"><button class="pole" data-act="venue" data-v="stade" style="background:#F5A300;color:#1b1300;border:0"><b>Stade · l\'été ›</b><span>Stade Manuela Montebrun, près de la gare</span></button><button class="pole" data-act="venue" data-v="palin" style="background:#1F6FD1;border:0"><b>Palindrome · l\'hiver ›</b><span>Quartier Saint-Nicolas</span></button></div>'+vLive()+cdCard()+meCard()+'<div class="card" style="display:flex;gap:12px;align-items:center;border-color:#cf4126"><svg width="44" height="44" viewBox="0 0 40 40" style="flex:none"><circle cx="20" cy="20" r="18" fill="#cf4126"/><rect x="10" y="17" width="20" height="9" rx="2.5" fill="#fff"/><path d="M13 17l3-5h8l3 5z" fill="#fff"/><circle cx="14.5" cy="26.5" r="2.6" fill="#14304a"/><circle cx="25.5" cy="26.5" r="2.6" fill="#14304a"/></svg><div style="flex:1"><b>Bientôt : suivre la voiture en direct</b><br><span class="muted">Comme sur Uber, les enfants voient arriver la voiture.</span></div><button class="pri" data-act="car" style="flex:none">Voir l\'aperçu</button></div><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="small">Tout tourne autour de ces deux lieux</span><button class="ghost" data-act="bigmap" style="min-height:36px;padding:6px 12px">Agrandir la carte</button></div>';
   h+='<h2 style="font-size:32px;margin:8px 0 6px">Les parents s\'organisent pour emmener les enfants à l\'athlé</h2><p class="muted" style="margin:0">Stade Manuela Montebrun et Palindrome. Personne ne fait tous les trajets : chacun propose une place quand il peut.</p>';
   if(n){const v=venue(n.s.venueId),[ca,ta]=legStatus(n.date,n.sid,'a'),[cr,tr]=legStatus(n.date,n.sid,'r');
     h+='<div class="card" style="margin-top:16px"><span class="small">Prochain entraînement</span><h3 style="font-size:24px;margin:2px 0">'+cap(fmtD(n.date))+' · '+esc(n.s.start)+'</h3><div class="muted">'+esc(v.name)+(n.s.group?' · '+esc(n.s.group):'')+'</div><div class="legs"><button class="leg '+ca+'" data-act="open" data-d="'+n.date+'" data-s="'+esc(n.sid)+'" data-dir="a"><b>Aller</b><span>'+ta+'</span></button><button class="leg '+cr+'" data-act="open" data-d="'+n.date+'" data-s="'+esc(n.sid)+'" data-dir="r"><b>Retour</b><span>'+tr+'</span></button></div></div>'}
@@ -515,6 +519,22 @@ function startWatch(){
     if(arrived){stopWatch();note('Arrivé ! Le partage de position est arrêté.')}
   },()=>note('Position indisponible : autorisez la localisation pour Covoit\' Athlé dans les réglages du téléphone.'),{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
 function stopWatch(){if(WATCH!=null&&navigator.geolocation)navigator.geolocation.clearWatch(WATCH);WATCH=null;try{WLOCK&&WLOCK.release()}catch(e){}WLOCK=null}
+
+/* ---------- compte à rebours ---------- */
+const depAt=(date,s,dir)=>{const[y,mo,d]=date.split('-').map(Number),[hh,mm]=String(dir==='a'?s.start:s.end).split(':').map(Number);return new Date(y,mo-1,d,hh,mm).getTime()};
+function cdLong(ms){if(ms<=0)return 'maintenant';const m=Math.floor(ms/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mn=m%60;return d?d+' j '+h+' h':h?h+' h '+String(mn).padStart(2,'0')+' min':mn+' min'}
+function cdMicro(ms){const m=Math.max(0,Math.floor(ms/60000));return m>=1440?'J-'+Math.ceil(m/1440):m>=60?Math.floor(m/60)+' h':m+' min'}
+function upcomingOffers(){
+  const st=new Date();st.setHours(0,0,0,0);const en=new Date(st);en.setDate(st.getDate()+13);const now=Date.now(),out=[];
+  for(const sl of slotsBetween(st,en))for(const dir of['a','r']){const t=depAt(sl.date,sl.s,dir);if(t<now)continue;for(const d of slotInfo(sl.date,sl.sid,dir).drivers)out.push({t,sl,dir,d})}
+  return out.sort((a,b)=>a.t-b.t)}
+function nextOfferByUid(){const o={};for(const x of upcomingOffers())if(!o[x.d.uid])o[x.d.uid]=x;return o}
+function legCd(x,dir){const t=depAt(x.date,x.s,dir),ms=t-Date.now();if(ms<0||!slotInfo(x.date,x.sid,dir).drivers.length)return '';return '<span class="lcd">⏱ '+esc(cdMicro(ms))+'</span>'}
+function cdCard(){
+  const up=upcomingOffers();if(!up.length)return '';
+  const x=up[0],v=venue(x.sl.s.venueId),ms=x.t-Date.now(),days=Math.max(0,Math.ceil(ms/86400000)),n=up.length;
+  const dots=Array.from({length:Math.min(7,days+1)},(_,k)=>'<i class="'+(k===0?'on':'')+'"></i>').join('');
+  return '<button class="cdcard" data-act="open" data-d="'+x.sl.date+'" data-s="'+esc(x.sl.sid)+'" data-dir="'+x.dir+'"><span class="small" style="color:inherit;opacity:.85">Prochain covoiturage proposé</span><span class="cdbig">dans '+esc(cdLong(ms))+'</span><span>'+esc(cap(fmtD(x.sl.date)))+' · '+(x.dir==='a'?'aller '+esc(x.sl.s.start):'retour '+esc(x.sl.s.end))+' · '+esc(v.name)+'</span><span>Avec '+esc(tname(x.d.f))+' · '+Math.max(0,x.d.free)+' place(s) libre(s)'+(n>1?' · '+n+' trajets proposés en tout':'')+'</span>'+(days>0?'<span class="cddays">'+dots+'<b>'+days+' jour'+(days>1?'s':'')+' pour réserver</b></span>':'')+'</button>'}
 
 /* ---------- rendu ---------- */
 const ICONS={accueil:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',semaine:'<path d="M4 6h16M4 12h16M4 18h10"/>',carte:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',mine:'<path d="M5 16l1.5-5h11L19 16"/><rect x="3.5" y="16" width="17" height="3.5" rx="1"/><circle cx="7.5" cy="19.5" r="1.2"/><circle cx="16.5" cy="19.5" r="1.2"/>',familles:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3.5 19c.5-3.5 3-5.5 5.5-5.5s5 2 5.5 5.5M14 19c.3-2.4 1.6-4 3-4s2.8 1.6 3.2 4"/>',remarques:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',plus:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
@@ -682,6 +702,7 @@ async function startLive(code){
 }
 
 /* ---------- démarrage ---------- */
+setInterval(()=>{const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;if(S.intro!=null||S.go||S.privacy)return;if(['accueil','semaine','carte'].includes(S.tab)&&!S.placing&&!S.carOn)render()},60000);
 if(LS.get('covoit-intro2')!=='never'||/intro/.test(location.search+location.hash))S.intro=0;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(!CFG.firebase)startDemo();
