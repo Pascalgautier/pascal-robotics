@@ -31,6 +31,7 @@ header{position:sticky;top:0;z-index:1000;background:var(--deep);color:#fff;padd
 header h1{font-size:26px;flex:1}
 header .lanes{position:absolute;right:-30px;top:0;bottom:0;width:120px;background:repeating-linear-gradient(90deg,transparent 0 22px,rgba(255,255,255,.2) 22px 24px),#cf4126;transform:skewX(-18deg)}
 header>*{position:relative}
+#help{z-index:2}
 #inst{display:none;background:#fff;color:var(--deep);border:0;font-weight:700;min-height:36px;padding:6px 12px}
 .banner{padding:8px 16px;background:light-dark(#fff4e0,#3a2a0c);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 .banner:empty{display:none}
@@ -85,7 +86,7 @@ input,select,textarea{font:16px Barlow,sans-serif;width:100%;padding:10px 12px;b
 input[type=checkbox]{width:22px;height:22px;min-height:0;vertical-align:-5px;margin-right:8px}
 textarea{min-height:240px;font-size:15px;line-height:1.45}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
-.bar{height:10px;border-radius:6px;background:var(--track)}
+.ebar{height:10px;border-radius:6px;background:var(--track)}
 table{width:100%;border-collapse:collapse;font-size:15px}
 td{padding:6px 6px;border-top:1px solid var(--line)}td.n{text-align:right;white-space:nowrap}
 .pill{display:inline-block;font-size:13px;font-weight:600;border-radius:20px;padding:2px 9px;background:var(--line);margin-left:6px}
@@ -291,7 +292,7 @@ function vPlus(){
   let h='<div class="weeknav"><button data-act="week" data-v="-1" aria-label="Semaine précédente">‹</button><h2>Récap · semaine du '+m.getDate()+' '+MONTHS[m.getMonth()]+'</h2><button data-act="week" data-v="1" aria-label="Semaine suivante">›</button></div>'+
   '<textarea id="recap" readonly aria-label="Texte du récap">'+esc(txt)+'</textarea><div class="row" style="margin-top:8px"><button class="pri" data-act="copy">Copier</button><a class="btn wa" href="'+esc('https://wa.me/?text='+encodeURIComponent(txt))+'" target="_blank" rel="noopener">Envoyer dans WhatsApp</a><span class="muted" id="copied"></span></div>'+
   '<h2 class="sec-t">Qui conduit le plus ?</h2><p class="muted">Trajets faits avec au moins un passager, sur les 4 dernières semaines.</p>'+
-  (rows.length?'<table><tr><td>Famille</td><td class="n">Conduits</td><td style="width:30%"></td><td class="n">Passager</td></tr>'+rows.map(r=>'<tr><td>'+fname(r.f)+'</td><td class="n">'+r.drive+'</td><td><div class="bar" style="width:'+(r.drive/mx*100)+'%"></div></td><td class="n">'+r.ride+'</td></tr>').join('')+'</table>':'<p class="muted">Pas encore de données.</p>');
+  (rows.length?'<table><tr><td>Famille</td><td class="n">Conduits</td><td style="width:30%"></td><td class="n">Passager</td></tr>'+rows.map(r=>'<tr><td>'+fname(r.f)+'</td><td class="n">'+r.drive+'</td><td><div class="ebar" style="width:'+(r.drive/mx*100)+'%"></div></td><td class="n">'+r.ride+'</td></tr>').join('')+'</table>':'<p class="muted">Pas encore de données.</p>');
   h+='<h2 class="sec-t">Installer l\'appli</h2>'+installHelp()+'<p><button class="ghost" data-act="intro-open">Revoir la présentation</button></p>';
   h+='<h2 class="sec-t">Organisateur</h2>'+vOrga();
   if(S.mode==='live')h+='<h2 class="sec-t">Groupe</h2><button class="ghost" data-act="leave">Changer de code de groupe</button>';
