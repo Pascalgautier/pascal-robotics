@@ -616,7 +616,7 @@ async function startLive(code){
 if(LS.get('covoit-intro2')!=='never'||/intro/.test(location.search+location.hash))S.intro=0;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(!CFG.firebase)startDemo();
-else{const c=LS.get('covoit-code');if(c)startLive(c);else{S.mode='gate';render()}}
+else{const c=normCode(LS.get('covoit-code'));if(c){LS.set('covoit-code',c);startLive(c)}else{S.mode='gate';render()}}
 </script>
 </body>
 </html>
