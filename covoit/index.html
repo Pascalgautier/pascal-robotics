@@ -98,6 +98,8 @@ td{padding:6px 6px;border-top:1px solid var(--line)}td.n{text-align:right;white-
 .gate h2{font-size:36px}
 .sec-t{font-size:26px;margin:22px 0 6px}
 .vpin{background:#cf4126;color:#fff;border:2px solid #fff;border-radius:14px;font:700 13px "Barlow Condensed",sans-serif;padding:2px 8px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3);transform:translate(-50%,-50%);display:inline-block}
+.vp{position:relative;width:44px;height:56px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}.vp span{position:absolute;top:56px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff;font:700 13px 'Barlow Condensed',sans-serif;padding:2px 8px;border-radius:10px;border:2px solid #fff}
+.poles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:4px 0 10px}.pole{border-radius:12px;padding:10px 12px;color:#fff}.pole b{display:block;font:700 19px 'Barlow Condensed',sans-serif}.pole span{font-size:13px;opacity:.95}
 .num{background:#cf4126;color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font:700 13px Barlow;border:2px solid #fff;transform:translate(-50%,-50%)}
 .leaflet-tooltip{font:600 13px Barlow,sans-serif}
 @media(max-width:480px){.legs,.grid2{grid-template-columns:minmax(0,1fr)}.slot{grid-template-columns:64px minmax(0,1fr)}.slot .t{font-size:27px}}
@@ -119,7 +121,9 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const $=id=>document.getElementById(id);
 const DAYS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
 const MONTHS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
-const DEF_VENUES=[{id:'stade',name:'Stade Manuela Montebrun',addr:'103 avenue Pierre de Coubertin, 53000 Laval',lat:48.0825,lon:-0.7547},{id:'palin',name:'Le Palindrome',addr:'25 rue Albert Einstein, 53000 Laval',lat:48.058,lon:-0.735}];
+const DEF_VENUES=[{id:'stade',name:'Stade Manuela Montebrun',lat:48.0814,lon:-0.7568},{id:'palin',name:'Le Palindrome',lat:48.0547,lon:-0.7415}];
+const SEASON={stade:{col:'#F5A300',tag:'Stade · été',sub:'près de la gare',ico:'<circle cx="22" cy="20" r="5" fill="#F5A300"/><g stroke="#F5A300" stroke-width="2.2" stroke-linecap="round"><path d="M22 9v3M22 28v3M11 20h3M30 20h3M14.2 12.2l2.1 2.1M27.7 25.7l2.1 2.1M14.2 27.8l2.1-2.1M27.7 14.3l2.1-2.1"/></g>'},palin:{col:'#1F6FD1',tag:'Palindrome · hiver',sub:'quartier Saint-Nicolas',ico:'<g stroke="#1F6FD1" stroke-width="2.2" stroke-linecap="round"><path d="M22 9v22M12.5 14.5l19 11M12.5 25.5l19-11"/><path d="M19 10.5l3 2.5 3-2.5M19 29.5l3-2.5 3 2.5"/></g>'}};
+const vSeason=v=>SEASON[v.id]||(/stade/i.test(v.name)?SEASON.stade:/palindrome/i.test(v.name)?SEASON.palin:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -196,9 +200,11 @@ function drawMap(){
   const info=S.sel?slotInfo(S.sel.date,S.sel.sid,S.dir):null,role={};
   if(info){for(const d of info.drivers)role[d.uid]='drv';for(const n of info.seekers)role[n.uid]='seek'}
   const pts=[];
-  for(const v of S.config.venues){if(v.lat==null)continue;pts.push([v.lat,v.lon]);L.marker([v.lat,v.lon],{icon:L.divIcon({className:'',html:'<span class="vpin">'+esc(v.name)+'</span>',iconSize:[0,0]}),zIndexOffset:500}).addTo(LAYER)}
+  for(const v of S.config.venues){if(v.lat==null)continue;pts.push([v.lat,v.lon]);const se=vSeason(v),col=se?se.col:'#cf4126';
+    const pin='<svg width="44" height="56" viewBox="0 0 44 56"><path d="M22 54C22 54 3 33 3 20.5A19 19 0 0 1 41 20.5C41 33 22 54 22 54z" fill="'+col+'" stroke="#fff" stroke-width="3"/><circle cx="22" cy="20" r="13" fill="#fff"/>'+(se?se.ico:'<circle cx="22" cy="20" r="6" fill="'+col+'"/>')+'</svg>';
+    L.marker([v.lat,v.lon],{icon:L.divIcon({className:'',html:'<div class="vp">'+pin+'<span style="background:'+col+'">'+esc(se?se.tag:v.name)+'</span></div>',iconSize:[44,56],iconAnchor:[22,54]}),zIndexOffset:1000}).addTo(LAYER).bindPopup('<b>'+esc(v.name)+'</b>'+(se?'<br>'+esc(se.sub)+'<br>Entraînements '+(se===SEASON.stade?'plutôt l\'été':'plutôt l\'hiver'):''))}
   for(const[uid,f]of Object.entries(S.fams)){if(f.lat==null)continue;pts.push([f.lat,f.lon]);const mine=uid===S.uid,r=role[uid];
-    const col=mine?'#cf4126':r==='drv'?'#14304a':r==='seek'?'#d98a10':'#8796a5';
+    const col=mine?'#cf4126':r==='drv'?'#14304a':r==='seek'?'#7b4fc9':'#8796a5';
     if(f.approx)L.circle([f.lat,f.lon],{radius:180,color:col,weight:0,fillOpacity:.12}).addTo(LAYER);
     const m=L.circleMarker([f.lat,f.lon],{radius:mine?10:8,color:'#fff',weight:2,fillColor:col,fillOpacity:1}).addTo(LAYER);
     m.bindTooltip(String(f.parent||'?'),{permanent:true,direction:'top',offset:[0,-8]});
@@ -207,7 +213,7 @@ function drawMap(){
   else if(!S.fitted&&pts.length){MAP.fitBounds(pts,{padding:[50,50],maxZoom:14});S.fitted=true}
   const bar=$('mapbar');bar.className=S.placing?'place':'';
   if(S.placing)bar.textContent=S.placing==='home'?'Touchez la carte à l\'endroit de votre domicile ou point de rendez-vous.':'Touchez la carte pour placer : '+venue(S.placing.slice(6)).name;
-  else if(S.sel){const s=S.sessions[S.sel.sid];bar.innerHTML=s?'<b>'+esc(cap(fmtD(S.sel.date)))+' · '+(S.dir==='a'?'aller':'retour')+'</b> · <span style="color:#14304a">●</span> conducteurs <span style="color:#d98a10">●</span> cherchent <button class="ghost" data-act="tab" data-v="semaine" style="min-height:32px;padding:4px 10px">‹ Retour au créneau</button>':''}
+  else if(S.sel){const s=S.sessions[S.sel.sid];bar.innerHTML=s?'<b>'+esc(cap(fmtD(S.sel.date)))+' · '+(S.dir==='a'?'aller':'retour')+'</b> · <span style="color:#14304a">●</span> conducteurs <span style="color:#7b4fc9">●</span> cherchent <button class="ghost" data-act="tab" data-v="semaine" style="min-height:32px;padding:4px 10px">‹ Retour au créneau</button>':''}
   else if(S.tab==='carte')bar.innerHTML='<button class="ghost" data-act="tab" data-v="accueil" style="min-height:32px;padding:4px 10px">‹ Retour</button>';
   else bar.innerHTML='';
 }
@@ -324,7 +330,7 @@ function vGate(){
 function nextSlot(){const st=new Date();st.setHours(0,0,0,0);const en=new Date(st);en.setDate(st.getDate()+7);const now=new Date();const hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');return slotsBetween(st,en).find(x=>x.date>todayIso()||x.s.end>hm)}
 function vHome(){
   const m=me(),n=nextSlot();
-  let h='<div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="small">Les familles et les lieux d\'entraînement</span><button class="ghost" data-act="bigmap" style="min-height:36px;padding:6px 12px">Agrandir la carte</button></div>';
+  let h='<div class="poles"><div class="pole" style="background:#F5A300;color:#1b1300"><b>Stade · l\'été</b><span>Stade Manuela Montebrun, près de la gare</span></div><div class="pole" style="background:#1F6FD1"><b>Palindrome · l\'hiver</b><span>Quartier Saint-Nicolas</span></div></div><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="small">Tout tourne autour de ces deux lieux</span><button class="ghost" data-act="bigmap" style="min-height:36px;padding:6px 12px">Agrandir la carte</button></div>';
   h+='<h2 style="font-size:32px;margin:8px 0 6px">Les parents s\'organisent pour emmener les enfants à l\'athlé</h2><p class="muted" style="margin:0">Stade Manuela Montebrun et Palindrome. Personne ne fait tous les trajets : chacun propose une place quand il peut.</p>';
   if(n){const v=venue(n.s.venueId),[ca,ta]=legStatus(n.date,n.sid,'a'),[cr,tr]=legStatus(n.date,n.sid,'r');
     h+='<div class="card" style="margin-top:16px"><span class="small">Prochain entraînement</span><h3 style="font-size:24px;margin:2px 0">'+cap(fmtD(n.date))+' · '+esc(n.s.start)+'</h3><div class="muted">'+esc(v.name)+(n.s.group?' · '+esc(n.s.group):'')+'</div><div class="legs"><button class="leg '+ca+'" data-act="open" data-d="'+n.date+'" data-s="'+esc(n.sid)+'" data-dir="a"><b>Aller</b><span>'+ta+'</span></button><button class="leg '+cr+'" data-act="open" data-d="'+n.date+'" data-s="'+esc(n.sid)+'" data-dir="r"><b>Retour</b><span>'+tr+'</span></button></div></div>'}
@@ -454,7 +460,7 @@ function startDemo(){
     claire:f('Claire','Hugo','06 00 00 00 05',48.056,-0.769,{s2_r:{k:'offer',n:3},s1_r:{k:'need'}})};
   const nop=()=>{};
   S.api={saveFam:nop,delFam:nop,saveConfig:nop,saveSession:nop,addNote:nop,delNote:nop,login:async()=>{},logout:async()=>{}};
-  render();fixVenues()
+  render()
 }
 async function fixVenues(){for(const v of S.config.venues){if(!v.addr)continue;const r=await geocode(v.addr);if(r&&r[0]){v.lat=r[0].lat;v.lon=r[0].lon}}drawMap()}
 
@@ -496,7 +502,7 @@ async function startLive(code){
 }
 
 /* ---------- démarrage ---------- */
-if(!LS.get('covoit-intro'))S.intro=0;
+if(!LS.get('covoit-intro')||/intro/.test(location.search+location.hash))S.intro=0;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(!CFG.firebase)startDemo();
 else{const c=LS.get('covoit-code');if(c)startLive(c);else{S.mode='gate';render()}}
