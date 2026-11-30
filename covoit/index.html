@@ -49,7 +49,7 @@ body.home #app{padding-top:calc(44vh + 16px)}
 #mapbar{position:absolute;left:10px;right:10px;top:10px;z-index:500;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px rgba(0,0,0,.15);font-size:15px}
 #mapbar:empty{display:none}
 #mapbar.place{background:var(--track);color:#fff;border-color:var(--track);font-weight:600}
-nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:1001;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:var(--safe-b)}
+nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:1001;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:var(--safe-b)}
 nav.bar button{border:0;background:none;border-radius:0;min-height:64px;flex-direction:column;justify-content:center;gap:2px;font-size:12px;color:var(--mute);padding:6px 2px}
 nav.bar button svg{width:24px;height:24px}
 nav.bar button.on{color:var(--track)}
@@ -104,7 +104,7 @@ td{padding:6px 6px;border-top:1px solid var(--line)}td.n{text-align:right;white-
 </style>
 </head>
 <body>
-<header><h1>Covoit' Athlé Laval</h1><button id="inst">Installer</button><div class="lanes" aria-hidden="true"></div></header>
+<header><h1>Covoit' Athlé Laval</h1><button id="inst">Installer</button><button id="help" data-act="intro-open" aria-label="Revoir la présentation" style="background:none;border:2px solid #fff;color:#fff;border-radius:50%;width:38px;height:38px;min-height:0;padding:0;justify-content:center;font-size:18px">?</button><div class="lanes" aria-hidden="true"></div></header>
 <div class="banner" id="banner"></div>
 <main id="app"></main>
 <div id="mapwrap"><div id="map" aria-label="Carte de Laval"></div><div id="mapbar"></div></div>
@@ -342,9 +342,19 @@ function renderIntro(){
   el.innerHTML='<div class="box" role="dialog" aria-modal="true" aria-label="Présentation"><div class="pic">'+s.pic+'</div><h2>'+esc(s.t)+'</h2><p class="muted" style="font-size:16px">'+esc(s.p)+'</p><div class="dots">'+INTRO.map((_,k)=>'<i class="'+(k===i?'on':'')+'"></i>').join('')+'</div><div class="row" style="justify-content:space-between">'+(i?'<button class="ghost" data-act="intro-prev">Retour</button>':'<button class="ghost" data-act="intro-end">Passer</button>')+(last?(DEFER?'<button class="pri" data-act="install">Installer</button>':'')+'<button class="'+(DEFER?'':'pri')+'" data-act="intro-end">C\'est parti</button>':'<button class="pri" data-act="intro-next">Suivant</button>')+'</div></div>'
 }
 
+
+function vNotes(){
+  let h='<h2 class="sec-t" style="margin-top:0">Vos remarques</h2><p class="muted">Une idée, un bug, quelque chose de pas clair ? Dites-le : l\'appli s\'améliore avec vos retours.</p>';
+  if(S.noteSent)h+='<div class="good">Merci ! Votre remarque est bien '+(S.mode==='live'?'enregistrée':'prête à partir dans votre messagerie')+'.</div><button data-act="note-again">Écrire une autre remarque</button>';
+  else h+='<label for="n-kind">C\'est plutôt…</label><select id="n-kind"><option>Une idée</option><option>Un problème</option><option>Une question</option></select><label for="n-text">Votre remarque</label><textarea id="n-text" style="min-height:150px" placeholder="Ex. : ce serait bien de pouvoir…"></textarea><label for="n-who">Votre prénom (facultatif)</label><input id="n-who" value="'+esc(me()?.parent||'')+'"><div class="row" style="margin-top:12px"><button class="pri" data-act="note-send">Envoyer</button></div>'+(S.mode!=='live'?'<p class="small">En démonstration, la remarque part par email à l\'organisateur.</p>':'');
+  if(S.org&&S.mode==='live'){h+='<h2 class="sec-t">Remarques reçues · '+(S.notes||[]).length+'</h2>';
+    for(const n of S.notes||[]){const d=new Date(n.at);h+='<div class="card"><div class="small">'+esc(n.kind)+' · '+d.getDate()+' '+MONTHS[d.getMonth()]+(n.who?' · '+esc(n.who):'')+'</div><p style="margin:4px 0;white-space:pre-wrap">'+esc(n.text)+'</p><button class="ghost" data-act="note-del" data-v="'+esc(n.id)+'">Archiver</button></div>'}
+    if(!(S.notes||[]).length)h+='<p class="muted">Aucune pour l\'instant.</p>'}
+  return h}
+
 /* ---------- rendu ---------- */
-const ICONS={accueil:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',semaine:'<path d="M4 6h16M4 12h16M4 18h10"/>',carte:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',mine:'<path d="M5 16l1.5-5h11L19 16"/><rect x="3.5" y="16" width="17" height="3.5" rx="1"/><circle cx="7.5" cy="19.5" r="1.2"/><circle cx="16.5" cy="19.5" r="1.2"/>',famille:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3.5 19c.5-3.5 3-5.5 5.5-5.5s5 2 5.5 5.5M14 19c.3-2.4 1.6-4 3-4s2.8 1.6 3.2 4"/>',plus:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
-const TABS=[['accueil','Accueil'],['semaine','Semaine'],['mine','Mes trajets'],['famille','Ma famille'],['plus','Plus']];
+const ICONS={accueil:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',semaine:'<path d="M4 6h16M4 12h16M4 18h10"/>',carte:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',mine:'<path d="M5 16l1.5-5h11L19 16"/><rect x="3.5" y="16" width="17" height="3.5" rx="1"/><circle cx="7.5" cy="19.5" r="1.2"/><circle cx="16.5" cy="19.5" r="1.2"/>',famille:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3.5 19c.5-3.5 3-5.5 5.5-5.5s5 2 5.5 5.5M14 19c.3-2.4 1.6-4 3-4s2.8 1.6 3.2 4"/>',remarques:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',plus:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
+const TABS=[['accueil','Accueil'],['semaine','Semaine'],['mine','Mes trajets'],['famille','Ma famille'],['remarques','Remarques'],['plus','Plus']];
 function render(){
   const gate=S.mode==='gate'||S.mode==='init';
   $('nav').style.display=gate?'none':'';
@@ -358,7 +368,7 @@ function render(){
   if(gate){$('app').innerHTML=S.mode==='init'?'<p class="muted">Chargement…</p>':vGate();return}
   if(onMap||home){document.documentElement.style.setProperty('--hh',(document.querySelector('header').offsetHeight+$('banner').offsetHeight)+'px');initMap();setTimeout(()=>{MAP&&MAP.invalidateSize();drawMap()},0)}
   if(onMap){renderIntro();return}
-  $('app').innerHTML=({accueil:vHome,semaine:vWeek,mine:vMine,famille:vFamily,plus:vPlus}[S.tab]||vHome)();
+  $('app').innerHTML=({accueil:vHome,semaine:vWeek,mine:vMine,famille:vFamily,remarques:vNotes,plus:vPlus}[S.tab]||vHome)();
   renderIntro();
   $('inst').style.display=DEFER?'inline-flex':'none'
 }
@@ -377,6 +387,12 @@ document.addEventListener('click',async e=>{
   case'intro-prev':S.intro--;break;
   case'intro-end':S.intro=null;LS.set('covoit-intro','1');break;
   case'intro-open':S.intro=0;break;
+  case'note-send':{const t=($('n-text').value||'').trim().slice(0,2000);if(t.length<3)return note('Écrivez votre remarque avant d\'envoyer.');const who=($('n-who').value||me()?.parent||'').trim().slice(0,40),kind=$('n-kind').value;S.noteDraft='';
+    if(S.mode==='live'){S.api.addNote({text:t,who,kind,at:Date.now()});S.noteSent=true}
+    else{location.href='mailto:'+(CFG.orgEmail||'')+'?subject='+encodeURIComponent("Covoit' Athlé : "+kind)+'&body='+encodeURIComponent(t+'\n\n'+who);S.noteSent=true}
+    break}
+  case'note-del':S.notes=(S.notes||[]).filter(n=>n.id!==v);S.api.delNote&&S.api.delNote(v);break;
+  case'note-again':S.noteSent=false;break;
   case'open':S.tab='semaine';S.sel={date:b.dataset.d,sid:b.dataset.s};S.dir=b.dataset.dir;S.route=null;window.scrollTo({top:0});break;
   case'back':S.sel=null;S.route=null;break;
   case'dir':S.dir=v;S.route=null;break;
@@ -436,7 +452,7 @@ function startDemo(){
     marc:f('Marc','Nina','06 00 00 00 04',48.088,-0.742,{s1_a:{k:'need'},s3_r:{k:'need',w:'sophie'}}),
     claire:f('Claire','Hugo','06 00 00 00 05',48.056,-0.769,{s2_r:{k:'offer',n:3},s1_r:{k:'need'}})};
   const nop=()=>{};
-  S.api={saveFam:nop,delFam:nop,saveConfig:nop,saveSession:nop,login:async()=>{},logout:async()=>{}};
+  S.api={saveFam:nop,delFam:nop,saveConfig:nop,saveSession:nop,addNote:nop,delNote:nop,login:async()=>{},logout:async()=>{}};
   render();fixVenues()
 }
 async function fixVenues(){for(const v of S.config.venues){if(!v.addr)continue;const r=await geocode(v.addr);if(r&&r[0]){v.lat=r[0].lat;v.lon=r[0].lon}}drawMap()}
@@ -456,6 +472,8 @@ async function startLive(code){
       delFam:uid=>q(()=>F.deleteDoc(F.doc(db,...base,'families',uid))),
       saveConfig:c=>q(()=>F.setDoc(F.doc(db,...base,'meta','config'),c)),
       saveSession:(id,s)=>q(()=>s?F.setDoc(F.doc(db,...base,'sessions',id),s):F.deleteDoc(F.doc(db,...base,'sessions',id))),
+      addNote:n=>q(()=>F.addDoc(F.collection(db,...base,'feedback'),n)),
+      delNote:id=>q(()=>F.deleteDoc(F.doc(db,...base,'feedback',id))),
       login:async(m,p)=>{await A.signInWithEmailAndPassword(auth,m,p)},
       logout:async()=>{await A.signOut(auth)}
     };
@@ -465,6 +483,7 @@ async function startLive(code){
     const subscribe=()=>{unsub.forEach(u=>u());unsub=[
       F.onSnapshot(F.doc(db,...base,'meta','config'),s=>{const c=s.exists()?s.data():null;S.config=c&&Array.isArray(c.venues)&&c.venues.length?{venues:c.venues.map(v=>({id:String(v.id),name:String(v.name||'Lieu').slice(0,60),lat:typeof v.lat==='number'?v.lat:null,lon:typeof v.lon==='number'?v.lon:null}))}:{venues:DEF_VENUES.map(v=>({...v}))};render()},err),
       F.onSnapshot(F.collection(db,...base,'sessions'),qs=>{const o={};qs.forEach(d=>o[d.id]=asSes(d.data()));S.sessions=o;render()},err),
+      ...(S.org?[F.onSnapshot(F.collection(db,...base,'feedback'),qs=>{const o=[];qs.forEach(d=>{const x=d.data();o.push({id:d.id,text:String(x.text||''),who:String(x.who||''),kind:String(x.kind||''),at:+x.at||0})});S.notes=o.sort((a,b)=>b.at-a.at);render()},err)]:[]),
       F.onSnapshot(F.collection(db,...base,'families'),qs=>{const o={};qs.forEach(d=>o[d.id]=asFam(d.data()));S.fams=o;render()},err)]};
     A.onAuthStateChanged(auth,u=>{
       if(!u){A.signInAnonymously(auth).catch(err);return}

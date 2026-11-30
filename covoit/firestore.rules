@@ -17,6 +17,10 @@ service cloud.firestore {
         allow read: if signedIn();
         allow write: if isOrg();
       }
+      match /feedback/{docId} {
+        allow create: if signedIn() && request.resource.data.text is string && request.resource.data.text.size() < 2100;
+        allow read, delete: if isOrg();
+      }
       match /families/{uid} {
         allow read: if signedIn();
         allow write: if signedIn() && (request.auth.uid == uid || isOrg());
