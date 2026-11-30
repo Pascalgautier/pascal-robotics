@@ -15,5 +15,9 @@ window.COVOIT_CONFIG = {
   // firebase: { apiKey: "AIza...", authDomain: "covoit-athle.firebaseapp.com", projectId: "covoit-athle", appId: "1:123:web:abc" },
 
   // Adresse du compte organisateur (créé dans Firebase > Authentication). Seul ce compte peut saisir les horaires.
-  orgEmail: "pgautier@pascal-robotics.fr"
+  orgEmail: "pgautier@pascal-robotics.fr",
+
+  // Sujet ntfy (https://ntfy.sh) pour prévenir l'organisateur : nouvelle inscription, nouvelle remarque.
+  // Aucune donnée personnelle n'est envoyée dans ces notifications.
+  notifyTopic: "covoit-athle-94bb6262d59d6d8f"
 };

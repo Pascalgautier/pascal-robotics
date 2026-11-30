@@ -154,6 +154,7 @@ const VBADGE='<svg class="vbadge" width="18" height="18" viewBox="0 0 24 24" ari
 const vb=f=>f&&f.verified?VBADGE:'';
 const navBtns=(lat,lon,label)=>{const c=(+lat).toFixed(6)+','+(+lon).toFixed(6);return '<div class="navb"><span class="small">Y aller'+(label?' ('+esc(label)+')':'')+' · départ : ma position</span><div class="row" style="gap:6px;margin-top:4px;flex-wrap:nowrap"><a class="btn" style="background:#33ccff;border-color:#33ccff;color:#06293a;flex:1;justify-content:center;padding:8px 6px" href="https://waze.com/ul?ll='+c+'&navigate=yes" target="_blank" rel="noopener">Waze</a><a class="btn" style="background:#1a73e8;border-color:#1a73e8;color:#fff;flex:1;justify-content:center;padding:8px 6px" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+c+'" target="_blank" rel="noopener">Google Maps</a><a class="btn" style="flex:none;padding:8px 10px" href="https://maps.apple.com/?dirflg=d&daddr='+c+'" target="_blank" rel="noopener">Plans</a></div></div>'};
 const unval=()=>Object.values(S.fams).filter(f=>!f.verified).length;
+const notifyOrg=(title,msg)=>{try{if(S.mode!=='live'||!CFG.notifyTopic)return;fetch('https://ntfy.sh/'+encodeURIComponent(CFG.notifyTopic),{method:'POST',body:msg,headers:{Title:title,Tags:'car',Click:location.origin+location.pathname}}).catch(()=>{})}catch(e){}};
 const tname=f=>f?((f.parent||'Parent')+(f.kids?' ('+f.kids+')':'')):'?';
 const km=(a,b)=>{if(!a||!b||a.lat==null||b.lat==null)return 999;const R=6371,dl=(b.lat-a.lat)*Math.PI/180,dn=(b.lon-a.lon)*Math.PI/180;const x=Math.sin(dl/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const kmTxt=d=>d>=999?'':(d<1?Math.round(d*1000/50)*50+' m':d.toFixed(1).replace('.',',')+' km');
@@ -572,7 +573,7 @@ document.addEventListener('click',async e=>{
   case'intro-end':S.intro=null;break;
   case'intro-open':S.intro=0;break;
   case'note-send':{const t=($('n-text').value||'').trim().slice(0,2000);if(t.length<3)return note('Écrivez votre remarque avant d\'envoyer.');const who=($('n-who').value||me()?.parent||'').trim().slice(0,40),kind=$('n-kind').value;S.noteDraft='';
-    if(S.mode==='live'){S.api.addNote({text:t,who,kind,at:Date.now()});S.noteSent=true}
+    if(S.mode==='live'){S.api.addNote({text:t,who,kind,at:Date.now()});S.noteSent=true;notifyOrg('Nouvelle remarque',"Un parent a laissé une remarque dans Covoit' Athlé.")}
     else{location.href='mailto:'+(CFG.orgEmail||'')+'?subject='+encodeURIComponent("Covoit' Athlé : "+kind)+'&body='+encodeURIComponent(t+'\n\n'+who);S.noteSent=true}
     break}
   case'note-del':S.notes=(S.notes||[]).filter(n=>n.id!==v);S.api.delNote&&S.api.delNote(v);break;
@@ -597,7 +598,7 @@ document.addEventListener('click',async e=>{
   case'geo-pick':{readDraft();const r=S.geo&&S.geo[+v];if(r){S.draft.lat=r.lat;S.draft.lon=r.lon;S.draft.spot=r.label;S.geo=null}break}
   case'save-fam':{readDraft();const d=S.draft;if(!d.parent.trim())return note('Indiquez au moins le prénom du parent.');
     let lat=d.lat,lon=d.lon;if(d.approx&&lat!=null){lat=+(Math.round(lat/.003)*.003).toFixed(4);lon=+(Math.round(lon/.004)*.004).toFixed(4)}
-    const old=me()||{};S.note='';saveMine({...old,role:d.role||'parent',email:d.email||'',quartier:d.quartier||'',parent:d.parent.trim(),kids:d.kids.trim(),phone:d.phone.trim(),spot:d.spot.trim(),seats:d.seats,approx:d.approx,lat,lon,rec:old.rec||{},rides:old.rides||{}});S.draft=null;S.geo=null;S.justSaved=Date.now();S.tab='familles';window.scrollTo({top:0});break}
+    const old=me()||{};S.note='';if(!me())notifyOrg('Nouvelle inscription',"Une nouvelle famille s'est inscrite sur Covoit' Athlé. Ouvre l'appli pour valider son adresse.");saveMine({...old,role:d.role||'parent',email:d.email||'',quartier:d.quartier||'',parent:d.parent.trim(),kids:d.kids.trim(),phone:d.phone.trim(),spot:d.spot.trim(),seats:d.seats,approx:d.approx,lat,lon,rec:old.rec||{},rides:old.rides||{}});S.draft=null;S.geo=null;S.justSaved=Date.now();S.tab='familles';window.scrollTo({top:0});break}
   case'del-fam':S.confirmDel=true;break;
   case'del-no':S.confirmDel=false;break;
   case'del-yes':S.confirmDel=false;delete S.fams[S.uid];S.draft=null;S.api.delFam(S.uid);break;

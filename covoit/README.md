@@ -66,6 +66,7 @@ Accueil (carte + bandeaux Stade/Palindrome + bouton S'inscrire + prochain entra�
 - Récap de la semaine à copier ou envoyer sur WhatsApp ; tableau d'équité (trajets conduits sur 4 semaines).
 - Macaron bleu « adresse validée » posé par l'organisateur.
 - Départ en direct : de 3 h avant le début (aller) à 30 min après la fin (retour), un parent appuie sur « Je suis prêt à partir » → point vert clignotant, les autres réservent d'un clic ; « Je pars » → point vert fixe qui suit la position GPS du téléphone (appli ouverte), arrêt automatique à l'arrivée au lieu. Fonctions `nowSlot`, `vLive`, `startWatch`, `stopWatch`.
+- Notifications à l'organisateur via ntfy (`notifyTopic` dans `config.js`, fonction `notifyOrg`) : nouvelle inscription, nouvelle remarque. Ne jamais y mettre de nom, téléphone ou adresse (le sujet est public).
 - Pastille rouge sur l'onglet Familles (organisateur) : nombre de familles sans macaron bleu.
 - Aperçu « voiture en direct » sur l'accueil : simple simulation de démonstration.
 - Présentation en plusieurs écrans au démarrage (`INTRO`), écran Confidentialité (`PRIV`).
