@@ -1,0 +1,26 @@
+rules_version = '2';
+// Règles de sécurité de la base Covoit' Athlé (à coller dans Firebase > Firestore > Règles).
+// - Il faut connaître le code du groupe pour trouver les données (le chemin en dépend).
+// - Chaque famille ne peut modifier que sa propre fiche.
+// - Seul le compte organisateur peut modifier les horaires et les lieux, et retirer une famille.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOrg() { return signedIn() && request.auth.token.email == 'pgautier@pascal-robotics.fr'; }
+    match /g/{group} {
+      allow read, write: if false;
+      match /meta/{docId} {
+        allow read: if signedIn();
+        allow write: if isOrg();
+      }
+      match /sessions/{docId} {
+        allow read: if signedIn();
+        allow write: if isOrg();
+      }
+      match /families/{uid} {
+        allow read: if signedIn();
+        allow write: if signedIn() && (request.auth.uid == uid || isOrg());
+      }
+    }
+  }
+}

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Covoit' Athlé Laval</title>
+<meta name="description" content="Covoiturage entre parents pour les entraînements d'athlétisme à Laval.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14304a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Covoit' Athlé">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1822);--ink:light-dark(#13283c,#e8eef4);--mute:light-dark(#5b6b7a,#9fb0c0);
+--line:light-dark(#dfe5ea,#24384a);--card:light-dark(#f6f8fa,#152331);
+--track:light-dark(#cf4126,#ec6a4c);--deep:#14304a;--amber:light-dark(#d98a10,#f2b13e);--ok:light-dark(#1f7a55,#4cc08f);
+--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+header{position:sticky;top:0;z-index:1000;background:var(--deep);color:#fff;padding:calc(10px + var(--safe-t)) 16px 10px;display:flex;align-items:center;gap:12px;overflow:hidden}
+header h1{font-size:26px;flex:1}
+header .lanes{position:absolute;right:-30px;top:0;bottom:0;width:120px;background:repeating-linear-gradient(90deg,transparent 0 22px,rgba(255,255,255,.2) 22px 24px),#cf4126;transform:skewX(-18deg)}
+header>*{position:relative}
+#inst{display:none;background:#fff;color:var(--deep);border:0;font-weight:700;min-height:36px;padding:6px 12px}
+.banner{padding:8px 16px;background:light-dark(#fff4e0,#3a2a0c);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.banner:empty{display:none}
+#app{max-width:860px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))}
+#mapwrap{display:none;position:fixed;left:0;right:0;top:var(--hh,56px);bottom:calc(64px + var(--safe-b));z-index:1}
+#mapwrap.on{display:block}
+#map{position:absolute;inset:0}
+#mapbar{position:absolute;left:10px;right:10px;top:10px;z-index:500;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px rgba(0,0,0,.15);font-size:15px}
+#mapbar:empty{display:none}
+#mapbar.place{background:var(--track);color:#fff;border-color:var(--track);font-weight:600}
+nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:1001;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:var(--safe-b)}
+nav.bar button{border:0;background:none;border-radius:0;min-height:64px;flex-direction:column;justify-content:center;gap:2px;font-size:12px;color:var(--mute);padding:6px 2px}
+nav.bar button svg{width:24px;height:24px}
+nav.bar button.on{color:var(--track)}
+button,.btn{font:600 15px Barlow,sans-serif;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--track);outline-offset:2px}
+button.pri{background:var(--track);border-color:var(--track);color:#fff}
+button.sec{background:var(--deep);border-color:var(--deep);color:#fff}
+button.ghost{background:none}
+button:disabled{opacity:.5}
+.wa{background:#1f8f5a;border-color:#1f8f5a;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.weeknav h2{font-size:24px;text-align:center}
+.slot{display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 12px;padding:14px 0;border-top:1px solid var(--line)}
+.slot .t{font:700 32px/1 "Barlow Condensed",sans-serif;color:var(--track);white-space:nowrap}
+.slot .t small{display:block;font-size:15px;color:var(--mute);font-weight:600;margin-top:4px}
+.slot h3{font-size:21px}
+.meta,.muted{color:var(--mute);font-size:15px}
+.legs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.leg{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);text-align:left;display:block;width:100%}
+.leg b{display:block;font-size:13px;color:var(--mute)}
+.leg span{font-size:15px;font-weight:600}
+.leg.ok span{color:var(--ok)}.leg.warn span{color:var(--amber)}.leg.none span{color:var(--track)}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:var(--card)}
+.card h4{margin:0 0 2px;font-size:17px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:6px 0}
+.seg button{border:0;border-radius:0;background:none}
+.seg button.on{background:var(--deep);color:#fff}
+.alert{border-left:4px solid var(--track);background:light-dark(#fdecea,#3a1a14);padding:10px 12px;border-radius:8px;margin:10px 0}
+.good{border-left:4px solid var(--ok);background:light-dark(#e8f5ee,#12301f);padding:10px 12px;border-radius:8px;margin:10px 0}
+label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}
+input,select,textarea{font:16px Barlow,sans-serif;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;vertical-align:-5px;margin-right:8px}
+textarea{min-height:240px;font-size:15px;line-height:1.45}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.bar{height:10px;border-radius:6px;background:var(--track)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:6px 6px;border-top:1px solid var(--line)}td.n{text-align:right;white-space:nowrap}
+.pill{display:inline-block;font-size:13px;font-weight:600;border-radius:20px;padding:2px 9px;background:var(--line);margin-left:6px}
+.tel{white-space:nowrap}
+.small{font-size:13px;color:var(--mute)}
+.res{list-style:none;padding:0;margin:6px 0}.res li button{width:100%;justify-content:flex-start;text-align:left;margin-top:6px;font-weight:500}
+.gate{max-width:420px;margin:8vh auto 0;text-align:center}
+.gate .logo{width:96px;height:96px;border-radius:22px;margin:0 auto 16px;display:block}
+.gate h2{font-size:36px}
+.sec-t{font-size:26px;margin:22px 0 6px}
+.vpin{background:#cf4126;color:#fff;border:2px solid #fff;border-radius:14px;font:700 13px "Barlow Condensed",sans-serif;padding:2px 8px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3);transform:translate(-50%,-50%);display:inline-block}
+.num{background:#cf4126;color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font:700 13px Barlow;border:2px solid #fff;transform:translate(-50%,-50%)}
+.leaflet-tooltip{font:600 13px Barlow,sans-serif}
+@media(max-width:480px){.legs,.grid2{grid-template-columns:minmax(0,1fr)}.slot{grid-template-columns:64px minmax(0,1fr)}.slot .t{font-size:27px}}
+@media(min-width:900px){nav.bar{max-width:860px;margin:0 auto;border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0}}
+</style>
+</head>
+<body>
+<header><h1>Covoit' Athlé Laval</h1><button id="inst">Installer</button><div class="lanes" aria-hidden="true"></div></header>
+<div class="banner" id="banner"></div>
+<main id="app"></main>
+<div id="mapwrap"><div id="map" aria-label="Carte de Laval"></div><div id="mapbar"></div></div>
+<nav class="bar" id="nav"></nav>
+<script src="config.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module">
+const CFG=window.COVOIT_CONFIG||{};
+const FB='https://www.gstatic.com/firebasejs/10.12.2/';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const DAYS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const MONTHS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const DEF_VENUES=[{id:'stade',name:'Stade Manuela Montebrun',addr:'103 avenue Pierre de Coubertin, 53000 Laval',lat:48.0825,lon:-0.7547},{id:'palin',name:'Le Palindrome',addr:'25 rue Albert Einstein, 53000 Laval',lat:48.058,lon:-0.735}];
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'semaine',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
+
+/* ---------- dates & helpers ---------- */
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fromIso=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const monday=off=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+7*off);return d};
+const fmtD=s=>{const d=fromIso(s);return DAYS[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()]};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const todayIso=()=>iso(new Date());
+const venue=id=>S.config.venues.find(v=>v.id===id)||{name:'Lieu à préciser'};
+const fam=uid=>S.fams[uid];
+const me=()=>S.fams[S.uid];
+const fname=f=>f?(esc(f.parent||'Parent')+(f.kids?' <span class="muted">('+esc(f.kids)+')</span>':'')):'Famille inconnue';
+const tname=f=>f?((f.parent||'Parent')+(f.kids?' ('+f.kids+')':'')):'?';
+const km=(a,b)=>{if(!a||!b||a.lat==null||b.lat==null)return 999;const R=6371,dl=(b.lat-a.lat)*Math.PI/180,dn=(b.lon-a.lon)*Math.PI/180;const x=Math.sin(dl/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const kmTxt=d=>d>=999?'':(d<1?Math.round(d*1000/50)*50+' m':d.toFixed(1).replace('.',',')+' km');
+const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.length===10&&d[0]==='0')d='33'+d.slice(1);return d};
+const contact=(f,txt)=>{if(!f||!f.phone)return '<span class="muted">pas de téléphone renseigné</span>';const n=waNum(f.phone);return '<a class="btn" href="tel:'+esc(f.phone.replace(/[^\d+]/g,''))+'">Appeler</a>'+(n?'<a class="btn wa" href="'+esc('https://wa.me/'+n+'?text='+encodeURIComponent(txt))+'" target="_blank" rel="noopener">WhatsApp</a>':'')+'<span class="tel muted">'+esc(f.phone)+'</span>'};
+const key=(date,sid,dir)=>date+'_'+sid+'_'+dir;
+const rid=()=>Math.random().toString(36).slice(2,9);
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,32)}
+const normCode=c=>String(c||'').trim().toUpperCase().replace(/\s+/g,'');
+
+/* ---------- logique covoiturage ---------- */
+function eff(f,date,sid,dir){const o=f.rides&&f.rides[key(date,sid,dir)];if(o&&o.k!=='auto')return o.k==='none'?null:o;return(f.rec&&f.rec[sid+'_'+dir])||null}
+function isOverride(f,date,sid,dir){const o=f.rides&&f.rides[key(date,sid,dir)];return !!(o&&o.k!=='auto')}
+function slotInfo(date,sid,dir){
+  const drivers=[],needs=[];
+  for(const[uid,f]of Object.entries(S.fams)){const e=eff(f,date,sid,dir);if(!e)continue;if(e.k==='offer')drivers.push({uid,f,n:Math.max(1,+e.n||1),rec:!isOverride(f,date,sid,dir)});else if(e.k==='need')needs.push({uid,f,w:e.w||null,rec:!isOverride(f,date,sid,dir)})}
+  const dset=new Set(drivers.map(d=>d.uid));
+  for(const d of drivers){d.pass=needs.filter(n=>n.w===d.uid).sort((a,b)=>a.uid<b.uid?-1:1);d.free=d.n-d.pass.length}
+  return{drivers,needs,seekers:needs.filter(n=>!n.w||!dset.has(n.w))}
+}
+function weekSlots(off){const m=monday(off),out=[];for(const[id,s]of Object.entries(S.sessions)){const d=new Date(m);d.setDate(m.getDate()+((+s.day+6)%7));out.push({date:iso(d),sid:id,s})}return out.sort((a,b)=>(a.date+a.s.start).localeCompare(b.date+b.s.start))}
+function slotsBetween(a,b){const out=[];for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1))for(const[id,s]of Object.entries(S.sessions))if(+s.day===d.getDay())out.push({date:iso(d),sid:id,s});return out.sort((x,y)=>(x.date+x.s.start).localeCompare(y.date+y.s.start))}
+function orderRoute(d,sid,dir){const v=venue(S.sessions[sid]?.venueId);let rest=d.pass.map(p=>p.f).filter(f=>f.lat!=null),cur=dir==='a'?d.f:v;const pts=[cur];while(rest.length){rest.sort((a,b)=>km(cur,a)-km(cur,b));cur=rest.shift();pts.push(cur)}pts.push(dir==='a'?v:d.f);return pts.filter(p=>p&&p.lat!=null)}
+function equity(){const end=new Date();end.setHours(0,0,0,0);const st=new Date(end);st.setDate(end.getDate()-27);const r={};for(const u in S.fams)r[u]={drive:0,ride:0};for(const sl of slotsBetween(st,end))for(const dir of['a','r']){for(const d of slotInfo(sl.date,sl.sid,dir).drivers)if(d.pass.length){r[d.uid].drive++;for(const p of d.pass)r[p.uid].ride++}}return r}
+
+/* ---------- écritures ---------- */
+function note(t){S.note=t;render()}
+function myClone(){return JSON.parse(JSON.stringify(me()||{}))}
+function pruneRides(d){const lim=new Date();lim.setDate(lim.getDate()-35);const l=iso(lim);for(const k in d.rides||{})if(k.slice(0,10)<l)delete d.rides[k]}
+function saveMine(doc){doc.updated=Date.now();S.fams[S.uid]=doc;render();S.api.saveFam(S.uid,doc)}
+function setRide(date,sid,dir,val){const d=myClone();d.rides=d.rides||{};d.rides[key(date,sid,dir)]=val;pruneRides(d);saveMine(d)}
+function setRec(sid,dir,val){const d=myClone();d.rec=d.rec||{};if(val)d.rec[sid+'_'+dir]=val;else delete d.rec[sid+'_'+dir];if(d.rides&&S.sel)delete d.rides[key(S.sel.date,sid,dir)];saveMine(d)}
+function saveConfig(){render();S.api.saveConfig(JSON.parse(JSON.stringify(S.config)))}
+function saveSession(id){render();S.api.saveSession(id,S.sessions[id]||null)}
+
+/* ---------- géocodage (Géoplateforme IGN, puis BAN) ---------- */
+async function geocode(q){
+  const qs='?q='+encodeURIComponent(q)+'&limit=5&lat=48.07&lon=-0.77';
+  for(const u of['https://data.geopf.fr/geocodage/search'+qs,'https://api-adresse.data.gouv.fr/search/'+qs]){
+    try{const r=await fetch(u);if(!r.ok)continue;const j=await r.json();return(j.features||[]).map(f=>({label:String(f.properties?.label||''),lon:+f.geometry.coordinates[0],lat:+f.geometry.coordinates[1]}))}catch(e){}
+  }
+  return null
+}
+
+/* ---------- carte ---------- */
+let MAP=null,LAYER=null;
+function initMap(){
+  if(MAP||!window.L)return;
+  MAP=L.map('map',{zoomControl:true,attributionControl:true}).setView([48.07,-0.765],13);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap, © CARTO'}).addTo(MAP);
+  LAYER=L.layerGroup().addTo(MAP);
+  MAP.on('click',e=>{
+    if(!S.placing)return;const lat=+e.latlng.lat.toFixed(5),lon=+e.latlng.lng.toFixed(5);
+    if(S.placing==='home'){S.draft=S.draft||draftFrom();S.draft.lat=lat;S.draft.lon=lon;S.placing=null;S.tab='famille';render()}
+    else{const v=S.config.venues.find(v=>v.id===S.placing.slice(6));if(v){v.lat=lat;v.lon=lon}S.placing=null;S.tab='plus';saveConfig()}
+  });
+}
+function drawMap(){
+  if(!MAP)return;LAYER.clearLayers();
+  const info=S.sel?slotInfo(S.sel.date,S.sel.sid,S.dir):null,role={};
+  if(info){for(const d of info.drivers)role[d.uid]='drv';for(const n of info.seekers)role[n.uid]='seek'}
+  const pts=[];
+  for(const v of S.config.venues){if(v.lat==null)continue;pts.push([v.lat,v.lon]);L.marker([v.lat,v.lon],{icon:L.divIcon({className:'',html:'<span class="vpin">'+esc(v.name)+'</span>',iconSize:[0,0]}),zIndexOffset:500}).addTo(LAYER)}
+  for(const[uid,f]of Object.entries(S.fams)){if(f.lat==null)continue;pts.push([f.lat,f.lon]);const mine=uid===S.uid,r=role[uid];
+    const col=mine?'#cf4126':r==='drv'?'#14304a':r==='seek'?'#d98a10':'#8796a5';
+    if(f.approx)L.circle([f.lat,f.lon],{radius:180,color:col,weight:0,fillOpacity:.12}).addTo(LAYER);
+    const m=L.circleMarker([f.lat,f.lon],{radius:mine?10:8,color:'#fff',weight:2,fillColor:col,fillOpacity:1}).addTo(LAYER);
+    m.bindTooltip(String(f.parent||'?'),{permanent:true,direction:'top',offset:[0,-8]});
+    m.on('click',()=>{if(!S.placing)showPop(uid)})}
+  if(S.route){const ll=S.route.map(p=>[p.lat,p.lon]);L.polyline(ll,{color:'#cf4126',weight:5,dashArray:'10 8'}).addTo(LAYER);ll.forEach((p,i)=>{if(i&&i<ll.length-1)L.marker(p,{icon:L.divIcon({className:'',html:'<span class="num">'+i+'</span>',iconSize:[0,0]}),interactive:false}).addTo(LAYER)});MAP.fitBounds(ll,{padding:[60,60]})}
+  else if(!S.fitted&&pts.length){MAP.fitBounds(pts,{padding:[50,50],maxZoom:14});S.fitted=true}
+  const bar=$('mapbar');bar.className=S.placing?'place':'';
+  if(S.placing)bar.textContent=S.placing==='home'?'Touchez la carte à l\'endroit de votre domicile ou point de rendez-vous.':'Touchez la carte pour placer : '+venue(S.placing.slice(6)).name;
+  else if(S.sel){const s=S.sessions[S.sel.sid];bar.innerHTML=s?'<b>'+esc(cap(fmtD(S.sel.date)))+' · '+(S.dir==='a'?'aller':'retour')+'</b> · <span style="color:#14304a">●</span> conducteurs <span style="color:#d98a10">●</span> cherchent <button class="ghost" data-act="tab" data-v="semaine" style="min-height:32px;padding:4px 10px">‹ Retour au créneau</button>':''}
+  else bar.innerHTML='';
+}
+function showPop(uid){const f=fam(uid);if(!f)return;const dv=S.config.venues.map(v=>esc(v.name)+' : '+kmTxt(km(f,v))).join('<br>');
+  L.popup({maxWidth:280}).setLatLng([f.lat,f.lon]).setContent('<div style="font:15px Barlow"><b>'+fname(f)+'</b>'+(f.spot?'<br><span class="muted">'+esc(f.spot)+'</span>':'')+'<br><span class="muted">'+dv+(uid!==S.uid&&me()?'<br>De chez vous : '+kmTxt(km(f,me())):'')+'</span><div class="row" style="margin-top:6px">'+(uid===S.uid?'C\'est vous.':contact(f,'Bonjour '+(f.parent||'')+", c'est "+(me()?.parent||'')+' pour le covoiturage athlé.'))+'</div></div>').openOn(MAP)}
+
+/* ---------- vues ---------- */
+function legStatus(date,sid,dir){const i=slotInfo(date,sid,dir),free=i.drivers.reduce((a,d)=>a+Math.max(0,d.free),0),w=i.seekers.length;
+  if(!i.drivers.length&&!w)return['none','Personne pour l\'instant'];
+  if(!i.drivers.length)return['none',w+' cherche'+(w>1?'nt':'')+' · aucun conducteur'];
+  if(w>free)return['warn',i.drivers.length+' conducteur'+(i.drivers.length>1?'s':'')+' · '+w+' en attente'];
+  return['ok',i.drivers.length+' conducteur'+(i.drivers.length>1?'s':'')+' · '+free+' place'+(free>1?'s':'')+' libre'+(free>1?'s':'')]}
+function vWeek(){
+  if(S.sel)return vSlot();
+  const m=monday(S.week),sl=weekSlots(S.week),today=todayIso();
+  let h='<div class="weeknav"><button data-act="week" data-v="-1" aria-label="Semaine précédente">‹</button><h2>Semaine du '+m.getDate()+' '+MONTHS[m.getMonth()]+'</h2><button data-act="week" data-v="1" aria-label="Semaine suivante">›</button></div>';
+  if(!me()&&S.mode!=='demo')h+='<div class="card"><h4>Bienvenue !</h4><p class="muted">Commencez par créer votre fiche : prénoms, téléphone et position.</p><button class="pri" data-act="tab" data-v="famille">Créer ma fiche</button></div>';
+  if(!sl.length)return h+'<div class="card"><h4>Aucun entraînement saisi</h4><p class="muted">'+(S.org?'Ajoutez les créneaux dans l\'onglet Plus.':'L\'organisateur n\'a pas encore saisi les horaires.')+'</p></div>';
+  for(const x of sl){const v=venue(x.s.venueId);const[ca,ta]=legStatus(x.date,x.sid,'a'),[cr,tr]=legStatus(x.date,x.sid,'r');
+    h+='<div class="slot" style="'+(x.date<today?'opacity:.55':'')+'"><div class="t">'+esc(x.s.start)+'<small>→ '+esc(x.s.end)+'</small></div><div><h3>'+cap(fmtD(x.date))+'</h3><div class="meta">'+esc(v.name)+(x.s.group?' · '+esc(x.s.group):'')+'</div><div class="legs"><button class="leg '+ca+'" data-act="open" data-d="'+x.date+'" data-s="'+esc(x.sid)+'" data-dir="a"><b>Aller</b><span>'+ta+'</span></button><button class="leg '+cr+'" data-act="open" data-d="'+x.date+'" data-s="'+esc(x.sid)+'" data-dir="r"><b>Retour</b><span>'+tr+'</span></button></div></div></div>'}
+  return h}
+function vSlot(){
+  const{date,sid}=S.sel,dir=S.dir,s=S.sessions[sid];if(!s){S.sel=null;return vWeek()}
+  const v=venue(s.venueId),i=slotInfo(date,sid,dir),m=me(),mine=m?eff(m,date,sid,dir):null;
+  const when=cap(fmtD(date))+', '+(dir==='a'?'aller ('+s.start+')':'retour ('+s.end+')')+', '+v.name;
+  let h='<button class="ghost" data-act="back">‹ Toute la semaine</button><h2 style="font-size:30px;margin:12px 0 4px">'+esc(cap(fmtD(date)))+'</h2><p class="muted" style="margin:0 0 6px">'+esc(s.start)+' → '+esc(s.end)+' · '+esc(v.name)+(s.group?' · '+esc(s.group):'')+'</p>';
+  h+='<div class="row"><div class="seg"><button class="'+(dir==='a'?'on':'')+'" data-act="dir" data-v="a">Aller · '+esc(s.start)+'</button><button class="'+(dir==='r'?'on':'')+'" data-act="dir" data-v="r">Retour · '+esc(s.end)+'</button></div><button class="ghost" data-act="showmap">Voir sur la carte</button></div>';
+  h+='<div class="card" style="border-color:var(--track)"><h4>Pour ma famille</h4>';
+  if(!m)h+='<p class="muted">Créez d\'abord votre fiche.</p><button class="pri" data-act="tab" data-v="famille">Créer ma fiche</button>';
+  else if(mine&&mine.k==='offer'){const d=i.drivers.find(d=>d.uid===S.uid);const rec=!isOverride(m,date,sid,dir);
+    h+='<p>Vous conduisez · <b>'+d.n+'</b> place'+(d.n>1?'s':'')+' <span class="pill">'+(rec?'chaque semaine':'cette fois')+'</span></p><p class="muted">Passagers : '+(d.pass.length?d.pass.map(p=>esc(tname(p.f))).join(', '):'aucun pour l\'instant')+'</p><div class="row"><button data-act="route" data-v="'+esc(S.uid)+'">Mon trajet</button><button data-act="cancel-once">Je ne peux pas cette fois</button>'+(m.rec&&m.rec[sid+'_'+dir]?'<button class="ghost" data-act="stop-rec">Arrêter chaque semaine</button>':'')+'</div>'+(d.pass.length?'<p class="small">Si vous annulez, vos passagers verront une alerte avec les conducteurs disponibles. Prévenez-les aussi sur WhatsApp.</p>':'')}
+  else if(mine&&mine.k==='need'){const d=i.drivers.find(d=>d.uid===mine.w);const rec=!isOverride(m,date,sid,dir);
+    if(d)h+='<div class="good">'+esc(m.kids||'Votre enfant')+' part avec <b>'+esc(tname(d.f))+'</b>'+(rec?' <span class="pill">chaque semaine</span>':'')+'</div><div class="row">'+contact(d.f,'Bonjour '+(d.f.parent||'')+', c\'est '+(m.parent||'')+' pour le covoiturage du '+when+'.')+'</div>';
+    else if(mine.w)h+='<div class="alert">Votre conducteur habituel ne conduit pas ce jour-là. Choisissez un autre conducteur ci-dessous.</div>';
+    else h+='<p>Vous cherchez une place'+(rec?' <span class="pill">chaque semaine</span>':'')+'. Réservez chez un conducteur ci-dessous.</p>';
+    h+='<div class="row" style="margin-top:8px"><button data-act="cancel-once">Pas besoin cette fois</button>'+(m.rec&&m.rec[sid+'_'+dir]?'<button class="ghost" data-act="stop-rec">Arrêter chaque semaine</button>':'')+'</div>'}
+  else{h+='<div class="row"><label for="seats" style="margin:0">Places disponibles</label><input id="seats" type="number" inputmode="numeric" min="1" max="8" value="'+(+m.seats||3)+'" style="width:90px"></div><div class="row" style="margin-top:8px"><button class="sec" data-act="offer-once">Je conduis cette fois</button><button class="sec" data-act="offer-rec">Je conduis chaque semaine</button></div><div class="row" style="margin-top:8px"><button data-act="need-once">Je cherche une place cette fois</button><button data-act="need-rec">… chaque semaine</button></div>';
+    if(isOverride(m,date,sid,dir)&&m.rec&&m.rec[sid+'_'+dir])h+='<p class="small">Votre habitude de chaque semaine est suspendue cette fois. <button class="ghost" data-act="restore">La rétablir</button></p>'}
+  h+='</div><h3 style="font-size:22px;margin-top:18px">Conducteurs</h3>';
+  if(!i.drivers.length)h+='<p class="muted">Personne ne conduit encore sur ce trajet.</p>';
+  for(const d of i.drivers.sort((a,b)=>km(m,a.f)-km(m,b.f))){const iam=mine&&mine.k==='need'&&mine.w===d.uid;
+    h+='<div class="card"><h4>'+fname(d.f)+(d.rec?' <span class="pill">chaque semaine</span>':'')+'</h4><div class="muted">'+(d.free>0?d.free+' place'+(d.free>1?'s':'')+' libre'+(d.free>1?'s':''):'Complet')+' sur '+d.n+(m&&d.uid!==S.uid?' · '+kmTxt(km(m,d.f))+' de chez vous':'')+'</div><div class="muted">Passagers : '+(d.pass.length?d.pass.map(p=>esc(tname(p.f))).join(', '):'aucun')+'</div><div class="row" style="margin-top:8px"><button data-act="route" data-v="'+esc(d.uid)+'">Trajet</button>'+(d.uid!==S.uid?contact(d.f,'Bonjour '+(d.f.parent||'')+', c\'est '+(m?.parent||'')+'. Il te reste une place le '+when+' ?'):'')+'</div>';
+    if(m&&d.uid!==S.uid&&!iam&&d.free>0&&!(mine&&mine.k==='offer'))h+='<div class="row" style="margin-top:8px"><button class="pri" data-act="book-once" data-v="'+esc(d.uid)+'">Réserver cette fois</button><button data-act="book-rec" data-v="'+esc(d.uid)+'">Chaque semaine</button></div>';
+    h+='</div>'}
+  if(i.seekers.length){h+='<h3 style="font-size:22px;margin-top:18px">Cherchent une place</h3>';
+    for(const n of i.seekers)h+='<div class="card"><h4>'+fname(n.f)+(n.w?' <span class="pill">conducteur absent</span>':'')+'</h4><div class="muted">'+(m&&n.uid!==S.uid?kmTxt(km(m,n.f))+' de chez vous':'')+'</div><div class="row" style="margin-top:8px">'+(n.uid!==S.uid?contact(n.f,'Bonjour '+(n.f.parent||'')+', c\'est '+(m?.parent||'')+'. Je peux emmener '+(n.f.kids||'ton enfant')+' le '+when+'. Réserve ta place dans l\'appli Covoit\' Athlé.'):'<span class="muted">C\'est vous.</span>')+'</div></div>'}
+  return h}
+function vMine(){
+  const m=me();if(!m)return '<div class="card"><h4>Pas encore de fiche</h4><p class="muted">Créez votre fiche pour voir vos trajets.</p><button class="pri" data-act="tab" data-v="famille">Créer ma fiche</button></div>';
+  const st=new Date();st.setHours(0,0,0,0);const en=new Date(st);en.setDate(st.getDate()+13);
+  let h='<h2 class="sec-t" style="margin-top:0">Mes trajets · 14 prochains jours</h2>',n=0;
+  for(const sl of slotsBetween(st,en))for(const dir of['a','r']){const e=eff(m,sl.date,sl.sid,dir);if(!e)continue;n++;const i=slotInfo(sl.date,sl.sid,dir),v=venue(sl.s.venueId);let body='';
+    if(e.k==='offer'){const d=i.drivers.find(d=>d.uid===S.uid);body='Vous conduisez · '+(d.pass.length?'passagers : '+d.pass.map(p=>esc(tname(p.f))).join(', '):'aucun passager')+' · '+Math.max(0,d.free)+' place(s) libre(s)'}
+    else{const d=i.drivers.find(d=>d.uid===e.w);if(d)body='<div class="good">Avec '+esc(tname(d.f))+' · <span class="tel">'+esc(d.f.phone||'')+'</span></div>';
+      else{const alts=i.drivers.filter(d=>d.free>0).sort((a,b)=>km(m,a.f)-km(m,b.f));body='<div class="alert">'+(e.w?'Votre conducteur habituel ne conduit pas ce jour-là.':'Pas encore de conducteur.')+(alts.length?' Disponibles : '+alts.slice(0,3).map(a=>esc(a.f.parent)+' ('+kmTxt(km(m,a.f))+')').join(', '):' Aucun conducteur disponible pour l\'instant.')+'</div>'}}
+    h+='<div class="card"><h4>'+cap(fmtD(sl.date))+' · '+(dir==='a'?'aller '+esc(sl.s.start):'retour '+esc(sl.s.end))+' · '+esc(v.name)+'</h4>'+body+'<div class="row" style="margin-top:8px"><button data-act="open" data-d="'+sl.date+'" data-s="'+esc(sl.sid)+'" data-dir="'+dir+'">Ouvrir</button></div></div>'}
+  if(!n)h+='<p class="muted">Aucun trajet prévu. Ouvrez un créneau dans l\'onglet Semaine pour proposer ou demander une place.</p>';
+  return h}
+function draftFrom(){const m=me();return m?JSON.parse(JSON.stringify(m)):{parent:'',kids:'',phone:'',spot:'',seats:3,approx:true,lat:null,lon:null}}
+function vFamily(){
+  const d=S.draft||(S.draft=draftFrom());
+  let geo='';if(S.geo==='…')geo='<p class="muted">Recherche…</p>';else if(S.geo===null);else if(!S.geo.length)geo='<p class="muted">Adresse introuvable. Placez-vous directement sur la carte.</p>';else geo='<ul class="res">'+S.geo.map((r,k)=>'<li><button data-act="geo-pick" data-v="'+k+'">'+esc(r.label)+'</button></li>').join('')+'</ul>';
+  return '<h2 class="sec-t" style="margin-top:0">Ma fiche famille</h2><p class="muted">Seulement des prénoms. Ces informations sont visibles uniquement par les parents qui ont le code du groupe.</p>'+
+  '<div class="grid2"><div><label for="f-parent">Prénom du parent</label><input id="f-parent" value="'+esc(d.parent)+'" placeholder="Pascal" autocomplete="given-name"></div><div><label for="f-kids">Prénom(s) de l\'enfant</label><input id="f-kids" value="'+esc(d.kids)+'" placeholder="Aila"></div></div>'+
+  '<div class="grid2"><div><label for="f-phone">Téléphone (WhatsApp)</label><input id="f-phone" type="tel" value="'+esc(d.phone)+'" placeholder="06 12 34 56 78" autocomplete="tel"></div><div><label for="f-seats">Places dans ma voiture</label><input id="f-seats" type="number" inputmode="numeric" min="1" max="8" value="'+(+d.seats||3)+'"></div></div>'+
+  '<label for="f-spot">Adresse ou point de rendez-vous</label><div class="row" style="flex-wrap:nowrap"><input id="f-spot" value="'+esc(d.spot)+'" placeholder="8 rue de la Fuye, Laval" autocomplete="street-address"><button data-act="geo" style="flex:none">Chercher</button></div>'+geo+
+  '<label><input type="checkbox" id="f-approx" '+(d.approx?'checked':'')+'>Arrondir ma position sur la carte (environ 300 m)</label>'+
+  '<div class="card"><b>Position sur la carte :</b> '+(d.lat!=null?'placée ✓':'<span style="color:var(--track)">pas encore placée</span>')+'<div class="row" style="margin-top:8px"><button data-act="place-home">'+(d.lat!=null?'Ajuster':'Placer')+' sur la carte</button></div></div>'+
+  '<div class="row" style="margin-top:14px"><button class="pri" data-act="save-fam">Enregistrer ma fiche</button>'+(me()?'<button class="ghost" data-act="del-fam">Supprimer ma fiche</button>':'')+'</div>'+
+  (S.confirmDel?'<div class="alert">Supprimer votre fiche et tous vos trajets ?<div class="row" style="margin-top:8px"><button class="pri" data-act="del-yes">Oui, supprimer</button><button data-act="del-no">Annuler</button></div></div>':'')}
+function recapText(){
+  const m=monday(S.week),sl=weekSlots(S.week);let t='🚗 Covoiturage athlé · semaine du '+m.getDate()+' '+MONTHS[m.getMonth()]+'\n';
+  if(!sl.length)return t+'\nAucun entraînement saisi.';
+  for(const x of sl){const v=venue(x.s.venueId);t+='\n'+cap(fmtD(x.date))+' · '+x.s.start+'-'+x.s.end+' · '+v.name+(x.s.group?' ('+x.s.group+')':'')+'\n';
+    for(const dir of['a','r']){const i=slotInfo(x.date,x.sid,dir),L=dir==='a'?'  Aller':'  Retour';
+      if(!i.drivers.length)t+=L+' : personne pour l\'instant, qui peut ?\n';
+      for(const d of i.drivers)t+=L+' : '+tname(d.f)+(d.pass.length?' emmène '+d.pass.map(p=>p.f.kids||p.f.parent).join(', '):'')+(d.free>0?' · '+d.free+' place(s) libre(s)':' · complet')+'\n';
+      if(i.seekers.length)t+='    Cherchent une place : '+i.seekers.map(n=>n.f.kids||n.f.parent).join(', ')+'\n'}}
+  return t+'\nRéservez dans l\'appli : '+location.origin+location.pathname}
+function vPlus(){
+  const m=monday(S.week),txt=recapText(),eq=equity(),rows=Object.entries(eq).map(([u,v])=>({f:fam(u),...v})).filter(r=>r.f).sort((a,b)=>b.drive-a.drive),mx=Math.max(1,...rows.map(r=>r.drive));
+  let h='<div class="weeknav"><button data-act="week" data-v="-1" aria-label="Semaine précédente">‹</button><h2>Récap · semaine du '+m.getDate()+' '+MONTHS[m.getMonth()]+'</h2><button data-act="week" data-v="1" aria-label="Semaine suivante">›</button></div>'+
+  '<textarea id="recap" readonly aria-label="Texte du récap">'+esc(txt)+'</textarea><div class="row" style="margin-top:8px"><button class="pri" data-act="copy">Copier</button><a class="btn wa" href="'+esc('https://wa.me/?text='+encodeURIComponent(txt))+'" target="_blank" rel="noopener">Envoyer dans WhatsApp</a><span class="muted" id="copied"></span></div>'+
+  '<h2 class="sec-t">Qui conduit le plus ?</h2><p class="muted">Trajets faits avec au moins un passager, sur les 4 dernières semaines.</p>'+
+  (rows.length?'<table><tr><td>Famille</td><td class="n">Conduits</td><td style="width:30%"></td><td class="n">Passager</td></tr>'+rows.map(r=>'<tr><td>'+fname(r.f)+'</td><td class="n">'+r.drive+'</td><td><div class="bar" style="width:'+(r.drive/mx*100)+'%"></div></td><td class="n">'+r.ride+'</td></tr>').join('')+'</table>':'<p class="muted">Pas encore de données.</p>');
+  h+='<h2 class="sec-t">Installer l\'appli</h2>'+installHelp();
+  h+='<h2 class="sec-t">Organisateur</h2>'+vOrga();
+  if(S.mode==='live')h+='<h2 class="sec-t">Groupe</h2><button class="ghost" data-act="leave">Changer de code de groupe</button>';
+  if(S.mode==='demo'&&CFG.firebase)h+='<h2 class="sec-t">Démo</h2><button data-act="leave">Quitter la démo</button>';
+  return h}
+function installHelp(){
+  if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return '<p class="good">L\'appli est installée sur cet appareil.</p>';
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(DEFER)return '<button class="pri" data-act="install">Installer sur ce téléphone</button>';
+  return ios?'<p>Sur iPhone : ouvrez cette page dans <b>Safari</b>, touchez <b>Partager</b> (carré avec une flèche), puis <b>Sur l\'écran d\'accueil</b>.</p>':'<p>Sur Android : dans Chrome, menu <b>⋮</b> puis <b>Installer l\'application</b> (ou <b>Ajouter à l\'écran d\'accueil</b>).</p>'}
+function vOrga(){
+  if(!S.org){
+    if(S.mode!=='live')return '<p class="muted">En démo, vous avez les droits organisateur.</p>';
+    return '<p class="muted">Réservé à l\'organisateur, pour saisir les horaires.</p><label for="o-mail">Email</label><input id="o-mail" type="email" autocomplete="username" value="'+esc(CFG.orgEmail||'')+'"><label for="o-pass">Mot de passe</label><input id="o-pass" type="password" autocomplete="current-password"><div class="row" style="margin-top:10px"><button class="sec" data-act="org-login">Se connecter</button></div>'}
+  const vs=S.config.venues,ss=Object.entries(S.sessions).sort((a,b)=>((+a[1].day+6)%7-(+b[1].day+6)%7)||a[1].start.localeCompare(b[1].start));
+  let h='<p class="muted">Les créneaux se répètent chaque semaine.</p>';
+  for(const[id,s]of ss)h+='<div class="card row" style="justify-content:space-between"><div><h4>'+cap(DAYS[+s.day])+' · '+esc(s.start)+' → '+esc(s.end)+'</h4><div class="muted">'+esc(venue(s.venueId).name)+(s.group?' · '+esc(s.group):'')+'</div></div><button class="ghost" data-act="sess-del" data-v="'+esc(id)+'">Supprimer</button></div>';
+  h+='<div class="card"><h4>Ajouter un créneau</h4><div class="grid2"><div><label for="o-day">Jour</label><select id="o-day">'+[1,2,3,4,5,6,0].map(d=>'<option value="'+d+'">'+cap(DAYS[d])+'</option>').join('')+'</select></div><div><label for="o-venue">Lieu</label><select id="o-venue">'+vs.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.name)+'</option>').join('')+'</select></div></div><div class="grid2"><div><label for="o-start">Début</label><input id="o-start" type="time" value="18:00"></div><div><label for="o-end">Fin</label><input id="o-end" type="time" value="19:30"></div></div><label for="o-group">Groupe (facultatif)</label><input id="o-group" placeholder="Benjamins, U12…"><div class="row" style="margin-top:10px"><button class="pri" data-act="sess-add">Ajouter le créneau</button></div></div>';
+  h+='<h3 style="font-size:22px;margin-top:16px">Lieux</h3>';
+  for(const v of vs)h+='<div class="card"><label for="vn-'+esc(v.id)+'" style="margin-top:0">Nom</label><input id="vn-'+esc(v.id)+'" data-vname="'+esc(v.id)+'" value="'+esc(v.name)+'"><div class="row" style="margin-top:8px"><button data-act="place-venue" data-v="'+esc(v.id)+'">Placer sur la carte</button>'+(vs.length>1?'<button class="ghost" data-act="venue-del" data-v="'+esc(v.id)+'">Supprimer</button>':'')+'</div></div>';
+  h+='<button data-act="venue-add">+ Ajouter un lieu</button>';
+  h+='<h3 style="font-size:22px;margin-top:16px">Familles inscrites · '+Object.keys(S.fams).length+'</h3>'+(Object.entries(S.fams).map(([u,f])=>'<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span>'+fname(f)+' · <span class="tel">'+esc(f.phone||'—')+'</span></span>'+(u!==S.uid?'<button class="ghost" data-act="kick" data-v="'+esc(u)+'">Retirer</button>':'')+'</div>').join('')||'<p class="muted">Aucune pour l\'instant.</p>');
+  if(S.mode==='live')h+='<div class="row" style="margin-top:12px"><button class="ghost" data-act="org-logout">Se déconnecter</button></div>';
+  return h}
+function vGate(){
+  return '<div class="gate"><img class="logo" src="icon-192.png" alt=""><h2>Bienvenue</h2><p class="muted">Entrez le code du groupe, donné par l\'organisateur dans le groupe WhatsApp.</p><input id="g-code" aria-label="Code du groupe" autocapitalize="characters" autocomplete="off" placeholder="CODE DU GROUPE" style="text-align:center;font-size:20px;letter-spacing:2px"><div class="row" style="justify-content:center;margin-top:12px"><button class="pri" data-act="join">Entrer</button></div><p style="margin-top:28px"><button class="ghost" data-act="demo">Voir une démonstration</button></p></div>'}
+
+/* ---------- rendu ---------- */
+const ICONS={semaine:'<path d="M4 6h16M4 12h16M4 18h10"/>',carte:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',mine:'<path d="M5 16l1.5-5h11L19 16"/><rect x="3.5" y="16" width="17" height="3.5" rx="1"/><circle cx="7.5" cy="19.5" r="1.2"/><circle cx="16.5" cy="19.5" r="1.2"/>',famille:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3.5 19c.5-3.5 3-5.5 5.5-5.5s5 2 5.5 5.5M14 19c.3-2.4 1.6-4 3-4s2.8 1.6 3.2 4"/>',plus:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
+const TABS=[['semaine','Semaine'],['carte','Carte'],['mine','Mes trajets'],['famille','Ma famille'],['plus','Plus']];
+function render(){
+  const gate=S.mode==='gate'||S.mode==='init';
+  $('nav').style.display=gate?'none':'';
+  $('nav').innerHTML=TABS.map(([k,l])=>'<button class="'+(S.tab===k?'on':'')+'" data-act="tab" data-v="'+k+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ICONS[k]+'</svg>'+l+'</button>').join('');
+  let b='';
+  if(S.mode==='demo')b='<span><b>Démonstration</b> : familles et horaires d\'exemple, rien n\'est enregistré.</span>';
+  if(S.note)b+='<span style="color:var(--track)">'+esc(S.note)+'</span>';
+  $('banner').innerHTML=b;
+  const onMap=!gate&&S.tab==='carte';
+  $('mapwrap').classList.toggle('on',onMap);$('app').style.display=onMap?'none':'';
+  if(gate){$('app').innerHTML=S.mode==='init'?'<p class="muted">Chargement…</p>':vGate();return}
+  if(onMap){document.documentElement.style.setProperty('--hh',(document.querySelector('header').offsetHeight+$('banner').offsetHeight)+'px');initMap();setTimeout(()=>{MAP&&MAP.invalidateSize();drawMap()},0);return}
+  $('app').innerHTML=({semaine:vWeek,mine:vMine,famille:vFamily,plus:vPlus}[S.tab]||vWeek)();
+  $('inst').style.display=DEFER?'inline-flex':'none'
+}
+
+/* ---------- événements ---------- */
+function readDraft(){const d=S.draft||(S.draft=draftFrom());if(!$('f-parent'))return;d.parent=$('f-parent').value.slice(0,40);d.kids=$('f-kids').value.slice(0,60);d.phone=$('f-phone').value.slice(0,25);d.spot=$('f-spot').value.slice(0,100);d.seats=Math.min(8,Math.max(1,+$('f-seats').value||3));d.approx=$('f-approx').checked}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
+  const sel=S.sel,sid=sel&&sel.sid,date=sel&&sel.date,dir=S.dir;
+  const seats=()=>Math.min(8,Math.max(1,+($('seats')?.value)||3));
+  switch(a){
+  case'tab':if(v==='famille'&&S.tab!=='famille'){S.draft=null;S.geo=null}if(v!=='carte'&&S.placing)S.placing=null;if(v==='semaine'&&S.tab!=='carte')S.route=null;S.tab=v;window.scrollTo({top:0});break;
+  case'week':S.week+=+v;break;
+  case'open':S.tab='semaine';S.sel={date:b.dataset.d,sid:b.dataset.s};S.dir=b.dataset.dir;S.route=null;window.scrollTo({top:0});break;
+  case'back':S.sel=null;S.route=null;break;
+  case'dir':S.dir=v;S.route=null;break;
+  case'showmap':S.route=null;S.tab='carte';break;
+  case'offer-once':return setRide(date,sid,dir,{k:'offer',n:seats()});
+  case'offer-rec':return setRec(sid,dir,{k:'offer',n:seats()});
+  case'need-once':return setRide(date,sid,dir,{k:'need'});
+  case'need-rec':return setRec(sid,dir,{k:'need'});
+  case'book-once':return setRide(date,sid,dir,{k:'need',w:v});
+  case'book-rec':return setRec(sid,dir,{k:'need',w:v});
+  case'cancel-once':return setRide(date,sid,dir,{k:'none'});
+  case'restore':return setRide(date,sid,dir,{k:'auto'});
+  case'stop-rec':return setRec(sid,dir,null);
+  case'route':{const d=slotInfo(date,sid,dir).drivers.find(d=>d.uid===v);if(d){S.route=orderRoute(d,sid,dir);S.tab='carte'}break}
+  case'place-home':readDraft();S.placing='home';S.tab='carte';break;
+  case'place-venue':S.placing='venue:'+v;S.tab='carte';break;
+  case'geo':{readDraft();const q=S.draft.spot.trim();if(!q)return;S.geo='…';render();const r=await geocode(/laval|\d{5}/i.test(q)?q:q+' Laval');S.geo=r||[];if(r&&r.length===1){S.draft.lat=r[0].lat;S.draft.lon=r[0].lon}break}
+  case'geo-pick':{readDraft();const r=S.geo&&S.geo[+v];if(r){S.draft.lat=r.lat;S.draft.lon=r.lon;S.draft.spot=r.label;S.geo=null}break}
+  case'save-fam':{readDraft();const d=S.draft;if(!d.parent.trim())return note('Indiquez au moins le prénom du parent.');
+    let lat=d.lat,lon=d.lon;if(d.approx&&lat!=null){lat=+(Math.round(lat/.003)*.003).toFixed(4);lon=+(Math.round(lon/.004)*.004).toFixed(4)}
+    const old=me()||{};S.note='';saveMine({...old,parent:d.parent.trim(),kids:d.kids.trim(),phone:d.phone.trim(),spot:d.spot.trim(),seats:d.seats,approx:d.approx,lat,lon,rec:old.rec||{},rides:old.rides||{}});S.draft=null;S.geo=null;S.tab='semaine';return}
+  case'del-fam':S.confirmDel=true;break;
+  case'del-no':S.confirmDel=false;break;
+  case'del-yes':S.confirmDel=false;delete S.fams[S.uid];S.draft=null;S.api.delFam(S.uid);break;
+  case'kick':delete S.fams[v];S.api.delFam(v);break;
+  case'sess-add':{const s={day:+$('o-day').value,venueId:$('o-venue').value,start:$('o-start').value||'18:00',end:$('o-end').value||'19:30',group:$('o-group').value.trim().slice(0,40)};const id=rid();S.sessions[id]=s;return saveSession(id)}
+  case'sess-del':delete S.sessions[v];return saveSession(v);
+  case'venue-add':S.config.venues.push({id:rid(),name:'Nouveau lieu',lat:48.07,lon:-0.77});return saveConfig();
+  case'venue-del':S.config.venues=S.config.venues.filter(x=>x.id!==v);return saveConfig();
+  case'copy':{const t=recapText();try{await navigator.clipboard.writeText(t);$('copied').textContent='Copié ✓'}catch(err){$('recap').select();$('copied').textContent='Texte sélectionné'}return}
+  case'install':if(DEFER){DEFER.prompt();await DEFER.userChoice.catch(()=>{});DEFER=null}break;
+  case'join':{const c=normCode($('g-code').value);if(c.length<4)return note('Code trop court.');LS.set('covoit-code',c);S.note='';return startLive(c)}
+  case'demo':return startDemo();
+  case'leave':LS.set('covoit-code',null);location.reload();return;
+  case'org-login':{try{await S.api.login($('o-mail').value.trim(),$('o-pass').value)}catch(err){return note('Connexion refusée : vérifiez l\'email et le mot de passe.')}S.note='';break}
+  case'org-logout':await S.api.logout();break;
+  }
+  render()
+});
+$('inst').addEventListener('click',async()=>{if(DEFER){DEFER.prompt();await DEFER.userChoice.catch(()=>{});DEFER=null;render()}});
+document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.vname;if(id){const v=S.config.venues.find(x=>x.id===id);const n=e.target.value.trim().slice(0,60);if(v&&n&&v.name!==n){v.name=n;saveConfig()}}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='g-code')document.querySelector('[data-act=join]')?.click();if(e.key==='Enter'&&e.target.id==='f-spot'){e.preventDefault();document.querySelector('[data-act=geo]')?.click()}});
+let DEFER=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER=e;render()});
+window.addEventListener('appinstalled',()=>{DEFER=null;render()});
+
+/* ---------- mode démonstration ---------- */
+function startDemo(){
+  S.mode='demo';S.uid='me';S.org=true;S.tab='semaine';S.sel=null;S.route=null;S.fitted=false;
+  S.config={venues:DEF_VENUES.map(v=>({...v}))};
+  S.sessions={s1:{day:2,start:'18:00',end:'19:30',venueId:'stade',group:'Benjamins'},s2:{day:3,start:'14:00',end:'15:30',venueId:'palin',group:'Poussins'},s3:{day:5,start:'18:00',end:'19:30',venueId:'palin',group:'Benjamins'}};
+  const f=(parent,kids,phone,lat,lon,rec)=>({parent,kids,phone,lat,lon,seats:3,approx:true,spot:'',rec:rec||{},rides:{}});
+  S.fams={me:f('Pascal','Aila','',48.0688,-0.7648,{s1_a:{k:'offer',n:3},s3_r:{k:'need',w:'sophie'}}),
+    sophie:f('Sophie','Léo','06 00 00 00 01',48.0765,-0.782,{s1_a:{k:'need',w:'me'},s3_r:{k:'offer',n:3},s2_a:{k:'offer',n:2}}),
+    karim:f('Karim','Inès','06 00 00 00 02',48.0615,-0.752,{s1_r:{k:'offer',n:2},s2_a:{k:'need',w:'sophie'}}),
+    julie:f('Julie','Tom, Zoé','06 00 00 00 03',48.071,-0.79,{s1_a:{k:'need',w:'me'},s1_r:{k:'need',w:'karim'}}),
+    marc:f('Marc','Nina','06 00 00 00 04',48.088,-0.742,{s1_a:{k:'need'},s3_r:{k:'need',w:'sophie'}}),
+    claire:f('Claire','Hugo','06 00 00 00 05',48.056,-0.769,{s2_r:{k:'offer',n:3},s1_r:{k:'need'}})};
+  const nop=()=>{};
+  S.api={saveFam:nop,delFam:nop,saveConfig:nop,saveSession:nop,login:async()=>{},logout:async()=>{}};
+  render();fixVenues()
+}
+async function fixVenues(){for(const v of S.config.venues){if(!v.addr)continue;const r=await geocode(v.addr);if(r&&r[0]){v.lat=r[0].lat;v.lon=r[0].lon}}drawMap()}
+
+/* ---------- mode réel (Firebase) ---------- */
+async function startLive(code){
+  S.mode='init';render();
+  try{
+    const[{initializeApp},A,F]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js')]);
+    const app=initializeApp(CFG.firebase),auth=A.getAuth(app),db=F.getFirestore(app);
+    S.gk=await sha('covoit:'+code);
+    const base=['g',S.gk];
+    const err=e=>{console.warn(e);note(e&&e.code==='permission-denied'?'Action refusée (droits insuffisants).':'Problème de connexion, réessayez.')};
+    let wq=Promise.resolve();const q=fn=>{wq=wq.then(fn).catch(err)};
+    S.api={
+      saveFam:(uid,d)=>q(()=>F.setDoc(F.doc(db,...base,'families',uid),d)),
+      delFam:uid=>q(()=>F.deleteDoc(F.doc(db,...base,'families',uid))),
+      saveConfig:c=>q(()=>F.setDoc(F.doc(db,...base,'meta','config'),c)),
+      saveSession:(id,s)=>q(()=>s?F.setDoc(F.doc(db,...base,'sessions',id),s):F.deleteDoc(F.doc(db,...base,'sessions',id))),
+      login:async(m,p)=>{await A.signInWithEmailAndPassword(auth,m,p)},
+      logout:async()=>{await A.signOut(auth)}
+    };
+    let unsub=[];
+    const asFam=o=>({parent:String(o.parent||'').slice(0,40),kids:String(o.kids||'').slice(0,60),phone:String(o.phone||'').slice(0,25),spot:String(o.spot||'').slice(0,100),seats:+o.seats||3,approx:!!o.approx,lat:typeof o.lat==='number'?o.lat:null,lon:typeof o.lon==='number'?o.lon:null,rec:o.rec&&typeof o.rec==='object'?o.rec:{},rides:o.rides&&typeof o.rides==='object'?o.rides:{},updated:o.updated||0});
+    const asSes=o=>({day:+o.day||0,start:String(o.start||'18:00').slice(0,5),end:String(o.end||'19:30').slice(0,5),venueId:String(o.venueId||''),group:String(o.group||'').slice(0,40)});
+    const subscribe=()=>{unsub.forEach(u=>u());unsub=[
+      F.onSnapshot(F.doc(db,...base,'meta','config'),s=>{const c=s.exists()?s.data():null;S.config=c&&Array.isArray(c.venues)&&c.venues.length?{venues:c.venues.map(v=>({id:String(v.id),name:String(v.name||'Lieu').slice(0,60),lat:typeof v.lat==='number'?v.lat:null,lon:typeof v.lon==='number'?v.lon:null}))}:{venues:DEF_VENUES.map(v=>({...v}))};render()},err),
+      F.onSnapshot(F.collection(db,...base,'sessions'),qs=>{const o={};qs.forEach(d=>o[d.id]=asSes(d.data()));S.sessions=o;render()},err),
+      F.onSnapshot(F.collection(db,...base,'families'),qs=>{const o={};qs.forEach(d=>o[d.id]=asFam(d.data()));S.fams=o;render()},err)]};
+    A.onAuthStateChanged(auth,u=>{
+      if(!u){A.signInAnonymously(auth).catch(err);return}
+      S.uid=u.uid;S.email=u.email||null;S.org=!!(u.email&&CFG.orgEmail&&u.email.toLowerCase()===CFG.orgEmail.toLowerCase());
+      if(S.mode!=='live'){S.mode='live';S.tab='semaine'}
+      subscribe();render()
+    });
+  }catch(e){console.warn(e);S.mode='gate';note('Impossible de se connecter. Vérifiez votre connexion internet.')}
+}
+
+/* ---------- démarrage ---------- */
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!CFG.firebase)startDemo();
+else{const c=LS.get('covoit-code');if(c)startLive(c);else{S.mode='gate';render()}}
+</script>
+</body>
+</html>
