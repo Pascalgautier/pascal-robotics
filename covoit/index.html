@@ -31,7 +31,8 @@ header{position:sticky;top:0;z-index:1000;background:var(--deep);color:#fff;padd
 header h1{font-size:26px;flex:1}
 header .lanes{position:absolute;right:-30px;top:0;bottom:0;width:120px;background:repeating-linear-gradient(90deg,transparent 0 22px,rgba(255,255,255,.2) 22px 24px),#cf4126;transform:skewX(-18deg)}
 header>*{position:relative}
-#help{z-index:2}
+#help{z-index:2}#inst{z-index:2;flex:none}
+@media(max-width:480px){header h1{font-size:22px}header .lanes{width:80px;right:-40px}#inst{min-height:32px;padding:4px 10px;font-size:14px}}
 #inst{display:none;background:#fff;color:var(--deep);border:0;font-weight:700;min-height:36px;padding:6px 12px}
 .banner{padding:8px 16px;background:light-dark(#fff4e0,#3a2a0c);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 .banner:empty{display:none}
@@ -114,7 +115,7 @@ td{padding:6px 6px;border-top:1px solid var(--line)}td.n{text-align:right;white-
 </style>
 </head>
 <body>
-<header><h1>Covoit' Athlé Laval</h1><button id="inst">Installer</button><button id="help" data-act="intro-open" aria-label="Revoir la présentation" style="background:none;border:2px solid #fff;color:#fff;border-radius:50%;width:38px;height:38px;min-height:0;padding:0;justify-content:center;font-size:18px">?</button><div class="lanes" aria-hidden="true"></div></header>
+<header><h1>Covoit' Athlé Laval</h1><button id="inst">Installer</button><button id="help" data-act="intro-open" aria-label="Revoir la présentation" style="background:none;border:2px solid #fff;color:#fff;border-radius:50%;width:28px;height:28px;min-height:0;padding:0;justify-content:center;font-size:14px;flex:none">?</button><div class="lanes" aria-hidden="true"></div></header>
 <div class="banner" id="banner"></div>
 <main id="app"></main>
 <div id="mapwrap"><div id="map" aria-label="Carte de Laval"></div><div id="mapbar"></div></div>
