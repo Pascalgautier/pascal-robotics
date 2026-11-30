@@ -1,0 +1,140 @@
+# Covoit' Athlé Laval — lisez-moi
+
+Appli de covoiturage entre parents pour les entraînements d'athlétisme à Laval (Palindrome l'hiver, stade Manuela Montebrun l'été).
+Propriétaire et administrateur : Pascal Gautier (pgautier@pascal-robotics.fr).
+
+- Adresse publique : https://pascal-robotics.fr/covoit/
+- Dépôt : `Pascalgautier/pascal-robotics`, dossier `covoit/`
+- Hébergement : GitHub Pages (domaine `pascal-robotics.fr`, fichier `CNAME` à la racine du dépôt)
+- Base de données : Firebase (projet `covoit-athle`, Firestore + Authentication)
+
+> Le reste du dépôt est le site Pascal Robotics. Ne modifie RIEN en dehors du dossier `covoit/`.
+
+---
+
+## 1. Règles pour toute modification (à lire avant de toucher au code)
+
+1. Travaille uniquement dans `covoit/`.
+2. Après chaque modification de `index.html`, `config.js` ou des icônes, **augmente le numéro de cache** dans `sw.js` :
+   `const CACHE = 'covoit-v23';` → `'covoit-v24'`, etc. Sinon certains téléphones gardent l'ancienne version.
+3. Vérifie que le JavaScript n'a pas d'erreur de syntaxe avant d'envoyer (voir § 6).
+4. Garde le français pour tous les textes affichés. Ton : simple, direct, chaleureux.
+5. Toute donnée venant de la base ou d'un utilisateur s'affiche avec `esc(...)` (protection contre l'injection de code). Ne jamais insérer un texte utilisateur en HTML brut.
+6. Ne mets jamais de mot de passe dans le code. La clé `apiKey` de `config.js` n'est pas un secret (c'est normal pour Firebase), la sécurité est assurée par les règles Firestore.
+7. Si tu changes la structure des données, mets aussi à jour `firestore.rules` **et** préviens Pascal : les règles doivent être recopiées à la main dans la console Firebase (Firestore > Règles > Publier).
+8. Une modification par commit, avec un message clair en français.
+9. Mise en ligne : un `git push` sur la branche `main` publie automatiquement en 1 à 2 minutes.
+
+---
+
+## 2. Les fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `index.html` | Toute l'appli : HTML, CSS et JavaScript dans un seul fichier |
+| `config.js` | Configuration Firebase + email de l'organisateur. `firebase: null` = mode démonstration |
+| `sw.js` | Service worker : rend l'appli installable et gère le cache (numéro `CACHE` à augmenter) |
+| `manifest.webmanifest` | Nom, couleurs et icônes de l'appli installée |
+| `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` | Icônes |
+| `firestore.rules` | Règles de sécurité de la base (copie de référence, à publier dans la console Firebase) |
+| `README.md` | Ce fichier |
+
+Bibliothèques externes (chargées par CDN, rien à installer) :
+- Leaflet 1.9.4 (carte) — fond de carte OpenStreetMap (`tile.openstreetmap.org`)
+- Firebase JS 10.12.2 (modules ES depuis `gstatic.com`)
+- Polices Google : Barlow, Barlow Condensed
+- Géocodage des adresses : Géoplateforme IGN (`data.geopf.fr`), puis API Adresse (`api-adresse.data.gouv.fr`) en secours
+- Itinéraire de l'aperçu « voiture en direct » : OSRM (`router.project-osrm.org`)
+
+---
+
+## 3. Fonctionnement général
+
+- **Mode démonstration** : si `config.js` a `firebase: null`, ou si l'utilisateur clique « Voir une démonstration ». Familles et horaires d'exemple, rien n'est enregistré.
+- **Mode réel** : l'utilisateur tape le **code du groupe**, communiqué par l'organisateur (ne jamais l'écrire dans ce dépôt public, ni dans le code). Le code est normalisé (majuscules, sans espaces, tirets ni accents), puis haché (SHA-256) : le hachage donne le chemin des données `g/{hachage}/...`. Sans le code, on ne trouve pas les données.
+- **Connexion** : chaque parent est connecté automatiquement en **anonyme** (Firebase Auth). L'organisateur se connecte avec email + mot de passe dans Plus > Organisateur.
+- **Organisateur** = compte dont l'email est `orgEmail` dans `config.js` (et `isOrg()` dans les règles). Lui seul gère horaires, lieux, macaron bleu, et lit les remarques.
+
+### Onglets (barre du bas)
+Accueil (carte + bandeaux Stade/Palindrome + bouton S'inscrire + prochain entraînement) · Semaine · Mes trajets · Familles (tableau) · Remarques · Plus (récap WhatsApp, équité, confidentialité, installation, organisateur).
+
+### Fonctions principales
+- Carte (Leaflet) : épingle jaune = stade (été), bleue = Palindrome (hiver), points = familles. Bulle avec boutons Waze / Google Maps / Plans.
+- Par créneau et par sens (aller `a` / retour `r`) : « Je conduis » (nombre de places) ou « Je cherche une place », pour une fois ou chaque semaine. Réservation chez un conducteur.
+- Imprévus : si un conducteur annule, ses passagers voient une alerte et les conducteurs disponibles.
+- Bouton GO : ouvre Google Maps (tous les arrêts) / Waze / Plans.
+- Récap de la semaine à copier ou envoyer sur WhatsApp ; tableau d'équité (trajets conduits sur 4 semaines).
+- Macaron bleu « adresse validée » posé par l'organisateur.
+- Aperçu « voiture en direct » : simulation uniquement (pas encore de vraie géolocalisation).
+- Présentation en plusieurs écrans au démarrage (`INTRO`), écran Confidentialité (`PRIV`).
+
+---
+
+## 4. Données (Firestore)
+
+Tout est sous `g/{hachageDuCode}/` :
+
+| Chemin | Contenu | Qui écrit |
+|---|---|---|
+| `meta/config` | `{ venues: [{id, name, lat, lon}] }` — les lieux | organisateur |
+| `sessions/{id}` | `{ day (0=dim … 6=sam), start "HH:MM", end "HH:MM", venueId, group }` — créneaux hebdomadaires | organisateur |
+| `families/{uid}` | fiche famille (voir ci-dessous) | la famille elle-même, ou l'organisateur |
+| `feedback/{id}` | `{ text, who, kind, at }` — remarques | tout parent (création) ; lecture/suppression par l'organisateur |
+
+Fiche famille `families/{uid}` (`uid` = identifiant Firebase Auth du parent) :
+```
+parent, kids, role ('papa'|'maman'|'parent'), phone, email, spot (adresse ou point de RDV),
+quartier, lat, lon, approx (position arrondie), seats (places), verified (macaron bleu),
+rec   : { "<sessionId>_<a|r>": {k:'offer', n:3} | {k:'need', w:'<uidConducteur>'} }   // chaque semaine
+rides : { "<AAAA-MM-JJ>_<sessionId>_<a|r>": {k:'offer'|'need'|'none'|'auto', n, w} } // exceptions datées
+updated
+```
+Règle de calcul (fonction `eff`) : une exception datée (`rides`) l'emporte sur l'habitude (`rec`) ; `none` = annulé ce jour-là ; `auto` = revenir à l'habitude.
+
+Sécurité (`firestore.rules`) : une famille ne peut modifier que sa propre fiche et ne peut pas se donner le macaron `verified` ; seul l'organisateur modifie horaires, lieux, macaron, et lit les remarques.
+
+---
+
+## 5. Repères dans `index.html`
+
+Le JavaScript est dans `<script type="module">`, découpé par commentaires `/* ---------- ... ---------- */` :
+- `dates & helpers`, `logique covoiturage` (`eff`, `slotInfo`, `weekSlots`, `orderRoute`, `equity`)
+- `écritures` (`saveMine`, `setRide`, `setRec`, `saveConfig`, `saveSession`)
+- `géocodage`, `carte` (`initMap`, `drawMap`, `showPop`, `navBtns`)
+- `vues` : `vHome`, `vWeek`, `vSlot`, `vMine`, `vFams`, `vFamily` (formulaire), `vNotes`, `vPlus`, `vOrga`, `vGate`
+- `aperçu : voiture en direct` (`startCar`, `stopCar`)
+- `INTRO` (écrans de présentation), `PRIV` (confidentialité), `renderGo` (fenêtre GO)
+- `rendu` (`render`, `TABS`, `ICONS`), `événements` (un seul gestionnaire de clics : attribut `data-act` + `data-v`)
+- `mode démonstration` (`startDemo` : données d'exemple), `mode réel (Firebase)` (`startLive`)
+
+Pour ajouter un bouton : mettre `data-act="mon-action"` (et `data-v="..."` si besoin) dans le HTML généré, puis ajouter un `case'mon-action':` dans le gestionnaire de clics.
+État global : objet `S` (onglet courant `S.tab`, familles `S.fams`, créneaux `S.sessions`, etc.). Après un changement d'état, appeler `render()`.
+
+---
+
+## 6. Tester avant de publier
+
+Vérifier la syntaxe du JavaScript :
+```
+python3 -c "import re;h=open('covoit/index.html').read();open('/tmp/m.mjs','w').write(re.findall(r'<script type=\"module\">(.*?)</script>',h,re.S)[0])" && node --check /tmp/m.mjs
+```
+Essayer en local (mode démonstration) : mettre temporairement `firebase: null` dans `config.js` **sans le committer**, puis `python3 -m http.server` dans `covoit/` et ouvrir `http://localhost:8000/`. Tester en largeur téléphone (environ 390 px).
+
+---
+
+## 7. Ce qu'il ne faut pas faire
+
+- Ne pas toucher aux fichiers hors de `covoit/` ni au fichier `CNAME`.
+- Ne pas remettre `firebase: null` dans `config.js` sur `main` (l'appli repasserait en démo pour tout le monde).
+- Ne pas changer la façon de calculer le code de groupe (`normCode` / `sha`) : tous les parents perdraient l'accès à leurs données.
+- Ne pas supprimer ni renommer des champs de la fiche famille sans migration.
+- Ne pas reproduire de logos de marques (Waze, Google…) : utiliser du texte et des couleurs.
+- Ne jamais écrire le code du groupe dans le dépôt (il est public).
+- Ne pas ajouter de publicité, de pistage ou de service tiers qui recevrait les données des familles sans l'accord de Pascal.
+
+---
+
+## 8. Idées en attente (décidées avec Pascal, pas encore faites)
+
+- Vraie géolocalisation de la voiture pendant le trajet (partage volontaire, arrêt automatique).
+- Masquer les numéros de téléphone sauf entre parents d'un même trajet (demande une nouvelle structure de données).
