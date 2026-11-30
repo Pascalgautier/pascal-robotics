@@ -61,7 +61,7 @@ button.pri{background:var(--track);border-color:var(--track);color:#fff}
 button.sec{background:var(--deep);border-color:var(--deep);color:#fff}
 button.ghost{background:none}
 button:disabled{opacity:.5}
-.wa{background:#1f8f5a;border-color:#1f8f5a;color:#fff}
+.wa,.leaflet-container a.wa{background:#1f8f5a;border-color:#1f8f5a;color:#fff}.leaflet-container a.btn{text-decoration:none}.leaflet-container a.btn:not(.wa):not([style*=color]){color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .weeknav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .weeknav h2{font-size:24px;text-align:center}
@@ -241,7 +241,7 @@ function drawMap(){
   else bar.innerHTML='';
 }
 function showPop(uid){const f=fam(uid);if(!f)return;const Lv=liveOf(f),mm=me(),bk=Lv&&mm&&uid!==S.uid?eff(mm,Lv.d,Lv.s,Lv.r):null,freeL=Lv?(slotInfo(Lv.d,Lv.s,Lv.r).drivers.find(d=>d.uid===uid)||{free:Lv.n}).free:0;const liveH=Lv?'<div class="good" style="margin:6px 0;padding:6px 10px"><b>'+(Lv.st==='ready'?'Prêt à partir':'En route')+'</b> · '+Math.max(0,freeL)+' place(s)'+(uid!==S.uid&&mm?(bk&&bk.k==='need'&&bk.w===uid?' · Réservé ✓':(freeL>0?'<br><button class="pri" data-act="book-live" data-v="'+esc(uid)+'" style="margin-top:6px">Réserver une place</button>':'')):'')+'</div>':'';const pos=Lv&&Lv.st==='go'&&Lv.lat!=null?[Lv.lat,Lv.lon]:[f.lat,f.lon];const dv=S.config.venues.map(v=>esc(v.name)+' : '+kmTxt(km(f,v))).join('<br>');
-  L.popup({maxWidth:280}).setLatLng(pos).setContent('<div style="font:15px Barlow"><b>'+esc(f.parent||'Parent')+'</b> '+vb(f)+(roleTxt(f)?', '+esc(roleTxt(f)):(f.kids?' ('+esc(f.kids)+')':''))+liveH+(f.spot?'<br>'+esc(f.spot):'')+(f.quartier?'<br>Quartier '+esc(f.quartier):'')+(f.email?'<br><a href="mailto:'+esc(f.email)+'">'+esc(f.email)+'</a>':'')+'<br><span class="muted">'+dv+(uid!==S.uid&&me()?'<br>De chez vous : '+kmTxt(km(f,me())):'')+'</span>'+navBtns(f.lat,f.lon,uid===S.uid?'chez moi':'arrivée chez '+(f.parent||''))+(uid===S.uid?'':'<div class="row" style="margin-top:6px">'+contact(f,'Bonjour '+(f.parent||'')+", c'est "+(me()?.parent||'')+' pour le covoiturage athlé.')+'</div>')+'</div>').openOn(MAP)}
+  L.popup({maxWidth:280,autoPanPaddingTopLeft:[10,110],autoPanPaddingBottomRight:[10,20]}).setLatLng(pos).setContent('<div style="font:15px Barlow"><b>'+esc(f.parent||'Parent')+'</b> '+vb(f)+(roleTxt(f)?', '+esc(roleTxt(f)):(f.kids?' ('+esc(f.kids)+')':''))+liveH+(f.spot?'<br>'+esc(f.spot):'')+(f.quartier?'<br>Quartier '+esc(f.quartier):'')+(f.email?'<br><a href="mailto:'+esc(f.email)+'">'+esc(f.email)+'</a>':'')+'<br><span class="muted">'+dv+(uid!==S.uid&&me()?'<br>De chez vous : '+kmTxt(km(f,me())):'')+'</span>'+navBtns(f.lat,f.lon,uid===S.uid?'chez moi':'arrivée chez '+(f.parent||''))+(uid===S.uid?'':'<div class="row" style="margin-top:6px">'+contact(f,'Bonjour '+(f.parent||'')+", c'est "+(me()?.parent||'')+' pour le covoiturage athlé.')+'</div>')+'</div>').openOn(MAP)}
 
 /* ---------- vues ---------- */
 function legStatus(date,sid,dir){const i=slotInfo(date,sid,dir),free=i.drivers.reduce((a,d)=>a+Math.max(0,d.free),0),w=i.seekers.length;
