@@ -104,6 +104,7 @@ td{padding:6px 6px;border-top:1px solid var(--line)}td.n{text-align:right;white-
 @media(max-width:640px){.fams thead{display:none}.fams tr{display:grid;border-top:1px solid var(--line);padding:8px 4px}.fams td{border:0;padding:2px 0;display:grid;grid-template-columns:90px minmax(0,1fr)}.fams td::before{content:attr(data-l);color:var(--mute);font-size:13px}}
 .carpin{position:relative;width:40px;height:40px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.4))}.carpin span{position:absolute;top:42px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#cf4126;color:#fff;font:700 13px 'Barlow Condensed',sans-serif;padding:2px 8px;border-radius:10px;border:2px solid #fff}
 .vbadge{vertical-align:-3px;display:inline-block}
+.navb{margin-top:8px;padding-top:8px;border-top:1px solid #dfe5ea}.navb .btn{min-height:40px;font-size:14px}
 .num{background:#cf4126;color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font:700 13px Barlow;border:2px solid #fff;transform:translate(-50%,-50%)}
 .leaflet-tooltip{font:600 13px Barlow,sans-serif}
 @media(max-width:480px){.legs,.grid2{grid-template-columns:minmax(0,1fr)}.slot{grid-template-columns:64px minmax(0,1fr)}.slot .t{font-size:27px}}
@@ -145,6 +146,7 @@ const fname=f=>f?(esc(f.parent||'Parent')+(f.kids?' <span class="muted">('+esc(r
 const roleTxt=f=>{const r=(f.role||'').toLowerCase(),k=f.kids||'';if(!k||!r||r==='parent')return '';const de=/^[aeiouyhéèàâîôû]/i.test(k)?' d\'':' de ';return r+de+k};
 const VBADGE='<svg class="vbadge" width="18" height="18" viewBox="0 0 24 24" aria-label="Adresse validée par l\'organisateur" role="img"><title>Adresse validée par l\'organisateur</title><path d="M12 1.5l2.6 1.9 3.2-.2 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.2L12 22.5l-2.6-1.9-3.2.2-1-3L2.6 16l1-3-1-3 2.6-1.9 1-3 3.2.2z" fill="#1d9bf0"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const vb=f=>f&&f.verified?VBADGE:'';
+const navBtns=(lat,lon,label)=>{const c=(+lat).toFixed(6)+','+(+lon).toFixed(6);return '<div class="navb"><span class="small">Y aller'+(label?' ('+esc(label)+')':'')+' · départ : ma position</span><div class="row" style="gap:6px;margin-top:4px;flex-wrap:nowrap"><a class="btn" style="background:#33ccff;border-color:#33ccff;color:#06293a;flex:1;justify-content:center;padding:8px 6px" href="https://waze.com/ul?ll='+c+'&navigate=yes" target="_blank" rel="noopener">Waze</a><a class="btn" style="background:#1a73e8;border-color:#1a73e8;color:#fff;flex:1;justify-content:center;padding:8px 6px" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+c+'" target="_blank" rel="noopener">Google Maps</a><a class="btn" style="flex:none;padding:8px 10px" href="https://maps.apple.com/?dirflg=d&daddr='+c+'" target="_blank" rel="noopener">Plans</a></div></div>'};
 const tname=f=>f?((f.parent||'Parent')+(f.kids?' ('+f.kids+')':'')):'?';
 const km=(a,b)=>{if(!a||!b||a.lat==null||b.lat==null)return 999;const R=6371,dl=(b.lat-a.lat)*Math.PI/180,dn=(b.lon-a.lon)*Math.PI/180;const x=Math.sin(dl/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const kmTxt=d=>d>=999?'':(d<1?Math.round(d*1000/50)*50+' m':d.toFixed(1).replace('.',',')+' km');
@@ -211,7 +213,7 @@ function drawMap(){
   const pts=[];
   for(const v of S.config.venues){if(v.lat==null)continue;pts.push([v.lat,v.lon]);const se=vSeason(v),col=se?se.col:'#cf4126';
     const pin='<svg width="44" height="56" viewBox="0 0 44 56"><path d="M22 54C22 54 3 33 3 20.5A19 19 0 0 1 41 20.5C41 33 22 54 22 54z" fill="'+col+'" stroke="#fff" stroke-width="3"/><circle cx="22" cy="20" r="13" fill="#fff"/>'+(se?se.ico:'<circle cx="22" cy="20" r="6" fill="'+col+'"/>')+'</svg>';
-    VM[v.id]=L.marker([v.lat,v.lon],{icon:L.divIcon({className:'',html:'<div class="vp">'+pin+'<span style="background:'+col+'">'+esc(se?se.tag:v.name)+'</span></div>',iconSize:[44,56],iconAnchor:[22,54]}),pane:'venues'}).addTo(LAYER).bindPopup('<b>'+esc(v.name)+'</b>'+(se?'<br>'+esc(se.sub)+'<br>Entraînements '+(se===SEASON.stade?'plutôt l\'été':'plutôt l\'hiver'):''))}
+    VM[v.id]=L.marker([v.lat,v.lon],{icon:L.divIcon({className:'',html:'<div class="vp">'+pin+'<span style="background:'+col+'">'+esc(se?se.tag:v.name)+'</span></div>',iconSize:[44,56],iconAnchor:[22,54]}),pane:'venues'}).addTo(LAYER).bindPopup('<b>'+esc(v.name)+'</b>'+(se?'<br>'+esc(se.sub)+'<br>Entraînements '+(se===SEASON.stade?'plutôt l\'été':'plutôt l\'hiver'):'')+navBtns(v.lat,v.lon,'arrivée : '+v.name),{maxWidth:300})}
   for(const[uid,f]of Object.entries(S.fams)){if(f.lat==null)continue;pts.push([f.lat,f.lon]);const mine=uid===S.uid,r=role[uid];
     const col=mine?'#cf4126':r==='drv'?'#14304a':r==='seek'?'#7b4fc9':'#8796a5';
     if(f.approx)L.circle([f.lat,f.lon],{radius:180,color:col,weight:0,fillOpacity:.12}).addTo(LAYER);
@@ -230,7 +232,7 @@ function drawMap(){
   else bar.innerHTML='';
 }
 function showPop(uid){const f=fam(uid);if(!f)return;const dv=S.config.venues.map(v=>esc(v.name)+' : '+kmTxt(km(f,v))).join('<br>');
-  L.popup({maxWidth:280}).setLatLng([f.lat,f.lon]).setContent('<div style="font:15px Barlow"><b>'+esc(f.parent||'Parent')+'</b> '+vb(f)+(roleTxt(f)?', '+esc(roleTxt(f)):(f.kids?' ('+esc(f.kids)+')':''))+(f.spot?'<br>'+esc(f.spot):'')+(f.quartier?'<br>Quartier '+esc(f.quartier):'')+(f.email?'<br><a href="mailto:'+esc(f.email)+'">'+esc(f.email)+'</a>':'')+'<br><span class="muted">'+dv+(uid!==S.uid&&me()?'<br>De chez vous : '+kmTxt(km(f,me())):'')+'</span><div class="row" style="margin-top:6px">'+(uid===S.uid?'C\'est vous.':'<button class="pri" data-act="go-fam" data-v="'+esc(uid)+'">GO</button>'+contact(f,'Bonjour '+(f.parent||'')+", c'est "+(me()?.parent||'')+' pour le covoiturage athlé.'))+'</div></div>').openOn(MAP)}
+  L.popup({maxWidth:280}).setLatLng([f.lat,f.lon]).setContent('<div style="font:15px Barlow"><b>'+esc(f.parent||'Parent')+'</b> '+vb(f)+(roleTxt(f)?', '+esc(roleTxt(f)):(f.kids?' ('+esc(f.kids)+')':''))+(f.spot?'<br>'+esc(f.spot):'')+(f.quartier?'<br>Quartier '+esc(f.quartier):'')+(f.email?'<br><a href="mailto:'+esc(f.email)+'">'+esc(f.email)+'</a>':'')+'<br><span class="muted">'+dv+(uid!==S.uid&&me()?'<br>De chez vous : '+kmTxt(km(f,me())):'')+'</span>'+navBtns(f.lat,f.lon,uid===S.uid?'chez moi':'arrivée chez '+(f.parent||''))+(uid===S.uid?'':'<div class="row" style="margin-top:6px">'+contact(f,'Bonjour '+(f.parent||'')+", c'est "+(me()?.parent||'')+' pour le covoiturage athlé.')+'</div>')+'</div>').openOn(MAP)}
 
 /* ---------- vues ---------- */
 function legStatus(date,sid,dir){const i=slotInfo(date,sid,dir),free=i.drivers.reduce((a,d)=>a+Math.max(0,d.free),0),w=i.seekers.length;
