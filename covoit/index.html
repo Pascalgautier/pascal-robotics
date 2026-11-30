@@ -398,7 +398,7 @@ function vNotes(){
 function vFams(){
   const list=Object.entries(S.fams).sort((a,b)=>(a[0]===S.uid?-1:b[0]===S.uid?1:(a[1].parent||'').localeCompare(b[1].parent||'')));
   let h='<div class="row" style="justify-content:space-between"><h2 class="sec-t" style="margin:0">Les familles · '+list.length+'</h2><button class="pri" data-act="tab" data-v="famille">'+(me()?'Modifier ma fiche':'Créer ma fiche')+'</button></div><p class="muted">Touchez une famille pour la voir sur la carte.'+(S.mode==='demo'?' <span class="small">(exemple : noms et adresses fictifs, sauf Pascal)</span>':'')+'</p>';
-  if(S.justSaved){S.justSaved=false;h+='<div class="good"><b>C\'est envoyé !</b> Votre fiche est dans le tableau. Invitez les autres parents :<div class="row" style="margin-top:8px"><button class="pri" data-act="share">Partager l\'appli</button></div></div>'}
+  if(S.justSaved&&Date.now()-S.justSaved<12000){h+='<div class="good"><b>C\'est envoyé !</b> Votre fiche est dans le tableau. Invitez les autres parents :<div class="row" style="margin-top:8px"><button class="pri" data-act="share">Partager l\'appli</button></div></div>'}
   if(!list.length)return h+'<p class="muted">Aucune famille inscrite pour l\'instant.</p>';
   h+='<table class="fams"><thead><tr><td>Parent</td><td>Enfant</td><td>Téléphone</td><td>Email</td><td>Adresse</td></tr></thead><tbody>';
   for(const[u,f]of list){const role=cap((f.role&&f.role!=='parent')?f.role:'parent');
@@ -512,7 +512,7 @@ document.addEventListener('click',async e=>{
   case'geo-pick':{readDraft();const r=S.geo&&S.geo[+v];if(r){S.draft.lat=r.lat;S.draft.lon=r.lon;S.draft.spot=r.label;S.geo=null}break}
   case'save-fam':{readDraft();const d=S.draft;if(!d.parent.trim())return note('Indiquez au moins le prénom du parent.');
     let lat=d.lat,lon=d.lon;if(d.approx&&lat!=null){lat=+(Math.round(lat/.003)*.003).toFixed(4);lon=+(Math.round(lon/.004)*.004).toFixed(4)}
-    const old=me()||{};S.note='';saveMine({...old,role:d.role||'parent',email:d.email||'',quartier:d.quartier||'',parent:d.parent.trim(),kids:d.kids.trim(),phone:d.phone.trim(),spot:d.spot.trim(),seats:d.seats,approx:d.approx,lat,lon,rec:old.rec||{},rides:old.rides||{}});S.draft=null;S.geo=null;S.justSaved=true;S.tab='familles';window.scrollTo({top:0});break}
+    const old=me()||{};S.note='';saveMine({...old,role:d.role||'parent',email:d.email||'',quartier:d.quartier||'',parent:d.parent.trim(),kids:d.kids.trim(),phone:d.phone.trim(),spot:d.spot.trim(),seats:d.seats,approx:d.approx,lat,lon,rec:old.rec||{},rides:old.rides||{}});S.draft=null;S.geo=null;S.justSaved=Date.now();S.tab='familles';window.scrollTo({top:0});break}
   case'del-fam':S.confirmDel=true;break;
   case'del-no':S.confirmDel=false;break;
   case'del-yes':S.confirmDel=false;delete S.fams[S.uid];S.draft=null;S.api.delFam(S.uid);break;
