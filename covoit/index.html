@@ -100,6 +100,8 @@ td{padding:6px 6px;border-top:1px solid var(--line)}td.n{text-align:right;white-
 .vpin{background:#cf4126;color:#fff;border:2px solid #fff;border-radius:14px;font:700 13px "Barlow Condensed",sans-serif;padding:2px 8px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3);transform:translate(-50%,-50%);display:inline-block}
 .vp{position:relative;width:44px;height:56px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}.vp span{position:absolute;top:56px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff;font:700 13px 'Barlow Condensed',sans-serif;padding:2px 8px;border-radius:10px;border:2px solid #fff}
 .poles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:4px 0 10px}.pole{border-radius:12px;padding:10px 12px;color:#fff}.pole b{display:block;font:700 19px 'Barlow Condensed',sans-serif}.pole span{font-size:13px;opacity:.95}
+.fams thead td{font-weight:600;color:var(--mute);font-size:13px}.fams tbody tr:hover{background:var(--card)}.fams td{vertical-align:top;padding:10px 6px}
+@media(max-width:640px){.fams thead{display:none}.fams tr{display:grid;border-top:1px solid var(--line);padding:8px 4px}.fams td{border:0;padding:2px 0;display:grid;grid-template-columns:90px minmax(0,1fr)}.fams td::before{content:attr(data-l);color:var(--mute);font-size:13px}}
 .num{background:#cf4126;color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font:700 13px Barlow;border:2px solid #fff;transform:translate(-50%,-50%)}
 .leaflet-tooltip{font:600 13px Barlow,sans-serif}
 @media(max-width:480px){.legs,.grid2{grid-template-columns:minmax(0,1fr)}.slot{grid-template-columns:64px minmax(0,1fr)}.slot .t{font-size:27px}}
@@ -137,7 +139,8 @@ const todayIso=()=>iso(new Date());
 const venue=id=>S.config.venues.find(v=>v.id===id)||{name:'Lieu à préciser'};
 const fam=uid=>S.fams[uid];
 const me=()=>S.fams[S.uid];
-const fname=f=>f?(esc(f.parent||'Parent')+(f.kids?' <span class="muted">('+esc(f.kids)+')</span>':'')):'Famille inconnue';
+const fname=f=>f?(esc(f.parent||'Parent')+(f.kids?' <span class="muted">('+esc(roleTxt(f)||f.kids)+')</span>':'')):'Famille inconnue';
+const roleTxt=f=>{const r=(f.role||'').toLowerCase(),k=f.kids||'';if(!k||!r||r==='parent')return '';const de=/^[aeiouyhéèàâîôû]/i.test(k)?' d\'':' de ';return r+de+k};
 const tname=f=>f?((f.parent||'Parent')+(f.kids?' ('+f.kids+')':'')):'?';
 const km=(a,b)=>{if(!a||!b||a.lat==null||b.lat==null)return 999;const R=6371,dl=(b.lat-a.lat)*Math.PI/180,dn=(b.lon-a.lon)*Math.PI/180;const x=Math.sin(dl/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const kmTxt=d=>d>=999?'':(d<1?Math.round(d*1000/50)*50+' m':d.toFixed(1).replace('.',',')+' km');
@@ -211,15 +214,16 @@ function drawMap(){
     m.bindTooltip(String(f.parent||'?'),{permanent:true,direction:'top',offset:[0,-8]});
     m.on('click',()=>{if(!S.placing)showPop(uid)})}
   if(S.route){const ll=S.route.map(p=>[p.lat,p.lon]);L.polyline(ll,{color:'#cf4126',weight:5,dashArray:'10 8'}).addTo(LAYER);ll.forEach((p,i)=>{if(i&&i<ll.length-1)L.marker(p,{icon:L.divIcon({className:'',html:'<span class="num">'+i+'</span>',iconSize:[0,0]}),interactive:false}).addTo(LAYER)});MAP.fitBounds(ll,{padding:[60,60]})}
+  else if(S.focus&&fam(S.focus)&&fam(S.focus).lat!=null){const f=fam(S.focus),u=S.focus;MAP.setView([f.lat,f.lon],16);setTimeout(()=>showPop(u),60);S.focus=null;S.fitted=true}
   else if(!S.fitted&&pts.length){MAP.fitBounds(pts,{padding:[50,50],maxZoom:14});S.fitted=true}
   const bar=$('mapbar');bar.className=S.placing?'place':'';
   if(S.placing)bar.textContent=S.placing==='home'?'Touchez la carte à l\'endroit de votre domicile ou point de rendez-vous.':'Touchez la carte pour placer : '+venue(S.placing.slice(6)).name;
   else if(S.sel){const s=S.sessions[S.sel.sid];bar.innerHTML=s?'<b>'+esc(cap(fmtD(S.sel.date)))+' · '+(S.dir==='a'?'aller':'retour')+'</b> · <span style="color:#14304a">●</span> conducteurs <span style="color:#7b4fc9">●</span> cherchent <button class="ghost" data-act="tab" data-v="semaine" style="min-height:32px;padding:4px 10px">‹ Retour au créneau</button>':''}
-  else if(S.tab==='carte')bar.innerHTML='<button class="ghost" data-act="tab" data-v="accueil" style="min-height:32px;padding:4px 10px">‹ Retour</button>';
+  else if(S.tab==='carte')bar.innerHTML='<button class="ghost" data-act="tab" data-v="'+(S.backTab||'accueil')+'" style="min-height:32px;padding:4px 10px">‹ Retour</button>';
   else bar.innerHTML='';
 }
 function showPop(uid){const f=fam(uid);if(!f)return;const dv=S.config.venues.map(v=>esc(v.name)+' : '+kmTxt(km(f,v))).join('<br>');
-  L.popup({maxWidth:280}).setLatLng([f.lat,f.lon]).setContent('<div style="font:15px Barlow"><b>'+fname(f)+'</b>'+(f.spot?'<br><span class="muted">'+esc(f.spot)+'</span>':'')+'<br><span class="muted">'+dv+(uid!==S.uid&&me()?'<br>De chez vous : '+kmTxt(km(f,me())):'')+'</span><div class="row" style="margin-top:6px">'+(uid===S.uid?'C\'est vous.':contact(f,'Bonjour '+(f.parent||'')+", c'est "+(me()?.parent||'')+' pour le covoiturage athlé.'))+'</div></div>').openOn(MAP)}
+  L.popup({maxWidth:280}).setLatLng([f.lat,f.lon]).setContent('<div style="font:15px Barlow"><b>'+esc(f.parent||'Parent')+'</b>'+(roleTxt(f)?', '+esc(roleTxt(f)):(f.kids?' ('+esc(f.kids)+')':''))+(f.spot?'<br>'+esc(f.spot):'')+(f.quartier?'<br>Quartier '+esc(f.quartier):'')+(f.email?'<br><a href="mailto:'+esc(f.email)+'">'+esc(f.email)+'</a>':'')+'<br><span class="muted">'+dv+(uid!==S.uid&&me()?'<br>De chez vous : '+kmTxt(km(f,me())):'')+'</span><div class="row" style="margin-top:6px">'+(uid===S.uid?'C\'est vous.':contact(f,'Bonjour '+(f.parent||'')+", c'est "+(me()?.parent||'')+' pour le covoiturage athlé.'))+'</div></div>').openOn(MAP)}
 
 /* ---------- vues ---------- */
 function legStatus(date,sid,dir){const i=slotInfo(date,sid,dir),free=i.drivers.reduce((a,d)=>a+Math.max(0,d.free),0),w=i.seekers.length;
@@ -278,9 +282,10 @@ function vFamily(){
   const d=S.draft||(S.draft=draftFrom());
   let geo='';if(S.geo==='…')geo='<p class="muted">Recherche…</p>';else if(S.geo===null);else if(!S.geo.length)geo='<p class="muted">Adresse introuvable. Placez-vous directement sur la carte.</p>';else geo='<ul class="res">'+S.geo.map((r,k)=>'<li><button data-act="geo-pick" data-v="'+k+'">'+esc(r.label)+'</button></li>').join('')+'</ul>';
   return '<h2 class="sec-t" style="margin-top:0">Ma fiche famille</h2><p class="muted">Seulement des prénoms. Ces informations sont visibles uniquement par les parents qui ont le code du groupe.</p>'+
-  '<div class="grid2"><div><label for="f-parent">Prénom du parent</label><input id="f-parent" value="'+esc(d.parent)+'" placeholder="Pascal" autocomplete="given-name"></div><div><label for="f-kids">Prénom(s) de l\'enfant</label><input id="f-kids" value="'+esc(d.kids)+'" placeholder="Aila"></div></div>'+
+  '<label for="f-role">Je suis</label><select id="f-role">'+['papa','maman','parent'].map(r=>'<option value="'+r+'"'+((d.role||'parent')===r?' selected':'')+'>'+cap(r)+'</option>').join('')+'</select><div class="grid2"><div><label for="f-parent">Prénom du parent</label><input id="f-parent" value="'+esc(d.parent)+'" placeholder="Pascal" autocomplete="given-name"></div><div><label for="f-kids">Prénom(s) de l\'enfant</label><input id="f-kids" value="'+esc(d.kids)+'" placeholder="Aila"></div></div>'+
   '<div class="grid2"><div><label for="f-phone">Téléphone (WhatsApp)</label><input id="f-phone" type="tel" value="'+esc(d.phone)+'" placeholder="06 12 34 56 78" autocomplete="tel"></div><div><label for="f-seats">Places dans ma voiture</label><input id="f-seats" type="number" inputmode="numeric" min="1" max="8" value="'+(+d.seats||3)+'"></div></div>'+
-  '<label for="f-spot">Adresse ou point de rendez-vous</label><div class="row" style="flex-wrap:nowrap"><input id="f-spot" value="'+esc(d.spot)+'" placeholder="8 rue de la Fuye, Laval" autocomplete="street-address"><button data-act="geo" style="flex:none">Chercher</button></div>'+geo+
+  '<label for="f-email">Email (facultatif)</label><input id="f-email" type="email" value="'+esc(d.email||'')+'" placeholder="prenom@exemple.fr" autocomplete="email"><label for="f-spot">Adresse ou point de rendez-vous</label><div class="row" style="flex-wrap:nowrap"><input id="f-spot" value="'+esc(d.spot)+'" placeholder="8 rue de la Fuye, Laval" autocomplete="street-address"><button data-act="geo" style="flex:none">Chercher</button></div>'+geo+
+  '<label for="f-quart">Quartier</label><input id="f-quart" list="quartiers" value="'+esc(d.quartier||'')+'" placeholder="Hilard"><datalist id="quartiers">'+["Centre-ville", "Hilard", "Saint-Nicolas", "Avesnières", "Bourny", "Les Pommeraies", "Grenoux", "Thévalles", "Pavement", "Le Ferrié", "Les Fourches", "Kellermann", "La Gare", "Saint-Pierre", "Changé", "Saint-Berthevin", "Bonchamp", "L'Huisserie", "Louverné"].map(q=>'<option value="'+esc(q)+'">').join('')+'</datalist>'+
   '<label><input type="checkbox" id="f-approx" '+(d.approx?'checked':'')+'>Arrondir ma position sur la carte (environ 300 m)</label>'+
   '<div class="card"><b>Position sur la carte :</b> '+(d.lat!=null?'placée ✓':'<span style="color:var(--track)">pas encore placée</span>')+'<div class="row" style="margin-top:8px"><button data-act="place-home">'+(d.lat!=null?'Ajuster':'Placer')+' sur la carte</button></div></div>'+
   '<div class="row" style="margin-top:14px"><button class="pri" data-act="save-fam">Enregistrer ma fiche</button>'+(me()?'<button class="ghost" data-act="del-fam">Supprimer ma fiche</button>':'')+'</div>'+
@@ -360,9 +365,18 @@ function vNotes(){
     if(!(S.notes||[]).length)h+='<p class="muted">Aucune pour l\'instant.</p>'}
   return h}
 
+function vFams(){
+  const list=Object.entries(S.fams).sort((a,b)=>(a[0]===S.uid?-1:b[0]===S.uid?1:(a[1].parent||'').localeCompare(b[1].parent||'')));
+  let h='<div class="row" style="justify-content:space-between"><h2 class="sec-t" style="margin:0">Les familles · '+list.length+'</h2><button class="pri" data-act="tab" data-v="famille">'+(me()?'Modifier ma fiche':'Créer ma fiche')+'</button></div><p class="muted">Touchez une famille pour la voir sur la carte.</p>';
+  if(!list.length)return h+'<p class="muted">Aucune famille inscrite pour l\'instant.</p>';
+  h+='<table class="fams"><thead><tr><td>Parent</td><td>Enfant</td><td>Téléphone</td><td>Email</td><td>Adresse</td></tr></thead><tbody>';
+  for(const[u,f]of list){const role=cap((f.role&&f.role!=='parent')?f.role:'parent');
+    h+='<tr data-act="locate" data-v="'+esc(u)+'" tabindex="0" style="cursor:pointer'+(u===S.uid?';background:light-dark(#fdecea,#3a1a14)':'')+'"><td data-l="Parent"><span><b>'+esc(f.parent||'?')+'</b> <span class="muted">'+esc(role)+'</span>'+(u===S.uid?' <span class="pill">vous</span>':'')+'</span></td><td data-l="Enfant"><span>'+esc(f.kids||'—')+'</span></td><td data-l="Téléphone"><span>'+(f.phone?'<a class="tel" href="tel:'+esc(f.phone.replace(/[^\d+]/g,''))+'">'+esc(f.phone)+'</a>':'—')+'</span></td><td data-l="Email"><span>'+(f.email?'<a href="mailto:'+esc(f.email)+'" style="overflow-wrap:anywhere">'+esc(f.email)+'</a>':'—')+'</span></td><td data-l="Adresse"><span>'+esc(f.spot||'—')+(f.quartier?'<br><span class="muted">Quartier '+esc(f.quartier)+'</span>':'')+(f.lat!=null?'<br><span style="color:var(--track);font-weight:600">Voir sur la carte ›</span>':'')+'</span></td></tr>'}
+  return h+'</tbody></table>'}
+
 /* ---------- rendu ---------- */
-const ICONS={accueil:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',semaine:'<path d="M4 6h16M4 12h16M4 18h10"/>',carte:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',mine:'<path d="M5 16l1.5-5h11L19 16"/><rect x="3.5" y="16" width="17" height="3.5" rx="1"/><circle cx="7.5" cy="19.5" r="1.2"/><circle cx="16.5" cy="19.5" r="1.2"/>',famille:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3.5 19c.5-3.5 3-5.5 5.5-5.5s5 2 5.5 5.5M14 19c.3-2.4 1.6-4 3-4s2.8 1.6 3.2 4"/>',remarques:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',plus:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
-const TABS=[['accueil','Accueil'],['semaine','Semaine'],['mine','Mes trajets'],['famille','Ma famille'],['remarques','Remarques'],['plus','Plus']];
+const ICONS={accueil:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',semaine:'<path d="M4 6h16M4 12h16M4 18h10"/>',carte:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',mine:'<path d="M5 16l1.5-5h11L19 16"/><rect x="3.5" y="16" width="17" height="3.5" rx="1"/><circle cx="7.5" cy="19.5" r="1.2"/><circle cx="16.5" cy="19.5" r="1.2"/>',familles:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3.5 19c.5-3.5 3-5.5 5.5-5.5s5 2 5.5 5.5M14 19c.3-2.4 1.6-4 3-4s2.8 1.6 3.2 4"/>',remarques:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',plus:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
+const TABS=[['accueil','Accueil'],['semaine','Semaine'],['mine','Mes trajets'],['familles','Familles'],['remarques','Remarques'],['plus','Plus']];
 function render(){
   const gate=S.mode==='gate'||S.mode==='init';
   $('nav').style.display=gate?'none':'';
@@ -376,21 +390,23 @@ function render(){
   if(gate){$('app').innerHTML=S.mode==='init'?'<p class="muted">Chargement…</p>':vGate();return}
   if(onMap||home){document.documentElement.style.setProperty('--hh',(document.querySelector('header').offsetHeight+$('banner').offsetHeight)+'px');initMap();setTimeout(()=>{MAP&&MAP.invalidateSize();drawMap()},0)}
   if(onMap){renderIntro();return}
-  $('app').innerHTML=({accueil:vHome,semaine:vWeek,mine:vMine,famille:vFamily,remarques:vNotes,plus:vPlus}[S.tab]||vHome)();
+  $('app').innerHTML=({accueil:vHome,familles:vFams,semaine:vWeek,mine:vMine,famille:vFamily,remarques:vNotes,plus:vPlus}[S.tab]||vHome)();
   renderIntro();
   $('inst').style.display=DEFER?'inline-flex':'none'
 }
 
 /* ---------- événements ---------- */
-function readDraft(){const d=S.draft||(S.draft=draftFrom());if(!$('f-parent'))return;d.parent=$('f-parent').value.slice(0,40);d.kids=$('f-kids').value.slice(0,60);d.phone=$('f-phone').value.slice(0,25);d.spot=$('f-spot').value.slice(0,100);d.seats=Math.min(8,Math.max(1,+$('f-seats').value||3));d.approx=$('f-approx').checked}
+function readDraft(){const d=S.draft||(S.draft=draftFrom());if(!$('f-parent'))return;d.parent=$('f-parent').value.slice(0,40);d.kids=$('f-kids').value.slice(0,60);d.phone=$('f-phone').value.slice(0,25);d.spot=$('f-spot').value.slice(0,100);d.seats=Math.min(8,Math.max(1,+$('f-seats').value||3));d.approx=$('f-approx').checked;d.role=$('f-role').value;d.email=$('f-email').value.trim().slice(0,80);d.quartier=$('f-quart').value.trim().slice(0,40)}
 document.addEventListener('click',async e=>{
+  if(e.target.closest('a'))return;
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
   const sel=S.sel,sid=sel&&sel.sid,date=sel&&sel.date,dir=S.dir;
   const seats=()=>Math.min(8,Math.max(1,+($('seats')?.value)||3));
   switch(a){
   case'tab':if(v==='famille'&&S.tab!=='famille'){S.draft=null;S.geo=null}if(v!=='carte'&&S.placing)S.placing=null;if(v==='semaine'&&S.tab!=='carte')S.route=null;S.tab=v;window.scrollTo({top:0});break;
   case'week':S.week+=+v;break;
-  case'bigmap':S.sel=null;S.route=null;S.tab='carte';break;
+  case'locate':{const f=fam(v);if(!f||f.lat==null)return note('Cette famille n\'a pas encore placé son point sur la carte.');S.focus=v;S.sel=null;S.route=null;S.backTab='familles';S.tab='carte';break}
+  case'bigmap':S.backTab='accueil';S.sel=null;S.route=null;S.tab='carte';break;
   case'intro-next':S.intro++;break;
   case'intro-prev':S.intro--;break;
   case'intro-end':S.intro=null;LS.set('covoit-intro','1');break;
@@ -421,7 +437,7 @@ document.addEventListener('click',async e=>{
   case'geo-pick':{readDraft();const r=S.geo&&S.geo[+v];if(r){S.draft.lat=r.lat;S.draft.lon=r.lon;S.draft.spot=r.label;S.geo=null}break}
   case'save-fam':{readDraft();const d=S.draft;if(!d.parent.trim())return note('Indiquez au moins le prénom du parent.');
     let lat=d.lat,lon=d.lon;if(d.approx&&lat!=null){lat=+(Math.round(lat/.003)*.003).toFixed(4);lon=+(Math.round(lon/.004)*.004).toFixed(4)}
-    const old=me()||{};S.note='';saveMine({...old,parent:d.parent.trim(),kids:d.kids.trim(),phone:d.phone.trim(),spot:d.spot.trim(),seats:d.seats,approx:d.approx,lat,lon,rec:old.rec||{},rides:old.rides||{}});S.draft=null;S.geo=null;S.tab='semaine';return}
+    const old=me()||{};S.note='';saveMine({...old,role:d.role||'parent',email:d.email||'',quartier:d.quartier||'',parent:d.parent.trim(),kids:d.kids.trim(),phone:d.phone.trim(),spot:d.spot.trim(),seats:d.seats,approx:d.approx,lat,lon,rec:old.rec||{},rides:old.rides||{}});S.draft=null;S.geo=null;S.tab='familles';return}
   case'del-fam':S.confirmDel=true;break;
   case'del-no':S.confirmDel=false;break;
   case'del-yes':S.confirmDel=false;delete S.fams[S.uid];S.draft=null;S.api.delFam(S.uid);break;
@@ -453,15 +469,16 @@ function startDemo(){
   S.config={venues:DEF_VENUES.map(v=>({...v}))};
   S.sessions={s1:{day:2,start:'18:00',end:'19:30',venueId:'stade',group:'Benjamins'},s2:{day:3,start:'14:00',end:'15:30',venueId:'palin',group:'Poussins'},s3:{day:5,start:'18:00',end:'19:30',venueId:'palin',group:'Benjamins'}};
   const f=(parent,kids,phone,lat,lon,rec)=>({parent,kids,phone,lat,lon,seats:3,approx:true,spot:'',rec:rec||{},rides:{}});
-  S.fams={me:f('Pascal','Aila','',48.0688,-0.7648,{s1_a:{k:'offer',n:3},s3_r:{k:'need',w:'sophie'}}),
+  S.fams={me:{...f('Pascal','Aila','',48.0725,-0.7555,{s1_a:{k:'offer',n:3},s3_r:{k:'need',w:'sophie'}}),role:'papa',spot:'8 rue de la Fuye, 53000 Laval',quartier:'Hilard',approx:false},
     sophie:f('Sophie','Léo','06 00 00 00 01',48.0765,-0.782,{s1_a:{k:'need',w:'me'},s3_r:{k:'offer',n:3},s2_a:{k:'offer',n:2}}),
     karim:f('Karim','Inès','06 00 00 00 02',48.0615,-0.752,{s1_r:{k:'offer',n:2},s2_a:{k:'need',w:'sophie'}}),
     julie:f('Julie','Tom, Zoé','06 00 00 00 03',48.071,-0.79,{s1_a:{k:'need',w:'me'},s1_r:{k:'need',w:'karim'}}),
     marc:f('Marc','Nina','06 00 00 00 04',48.088,-0.742,{s1_a:{k:'need'},s3_r:{k:'need',w:'sophie'}}),
     claire:f('Claire','Hugo','06 00 00 00 05',48.056,-0.769,{s2_r:{k:'offer',n:3},s1_r:{k:'need'}})};
   const nop=()=>{};
+  for(const[u,x]of Object.entries(S.fams))if(u!=='me'){x.role=({sophie:'maman',julie:'maman',claire:'maman'})[u]||'papa';x.quartier=({sophie:'Les Pommeraies',karim:'Saint-Nicolas',julie:'Les Fourches',marc:'Grenoux',claire:'Avesnières'})[u]||''}
   S.api={saveFam:nop,delFam:nop,saveConfig:nop,saveSession:nop,addNote:nop,delNote:nop,login:async()=>{},logout:async()=>{}};
-  render()
+  render();geocode('8 rue de la Fuye 53000 Laval').then(r=>{if(r&&r[0]&&S.mode==='demo'&&S.fams.me){S.fams.me.lat=r[0].lat;S.fams.me.lon=r[0].lon;render()}})
 }
 async function fixVenues(){for(const v of S.config.venues){if(!v.addr)continue;const r=await geocode(v.addr);if(r&&r[0]){v.lat=r[0].lat;v.lon=r[0].lon}}drawMap()}
 
@@ -486,7 +503,7 @@ async function startLive(code){
       logout:async()=>{await A.signOut(auth)}
     };
     let unsub=[];
-    const asFam=o=>({parent:String(o.parent||'').slice(0,40),kids:String(o.kids||'').slice(0,60),phone:String(o.phone||'').slice(0,25),spot:String(o.spot||'').slice(0,100),seats:+o.seats||3,approx:!!o.approx,lat:typeof o.lat==='number'?o.lat:null,lon:typeof o.lon==='number'?o.lon:null,rec:o.rec&&typeof o.rec==='object'?o.rec:{},rides:o.rides&&typeof o.rides==='object'?o.rides:{},updated:o.updated||0});
+    const asFam=o=>({parent:String(o.parent||'').slice(0,40),kids:String(o.kids||'').slice(0,60),phone:String(o.phone||'').slice(0,25),spot:String(o.spot||'').slice(0,100),seats:+o.seats||3,approx:!!o.approx,role:String(o.role||'parent').slice(0,10),email:String(o.email||'').slice(0,80),quartier:String(o.quartier||'').slice(0,40),lat:typeof o.lat==='number'?o.lat:null,lon:typeof o.lon==='number'?o.lon:null,rec:o.rec&&typeof o.rec==='object'?o.rec:{},rides:o.rides&&typeof o.rides==='object'?o.rides:{},updated:o.updated||0});
     const asSes=o=>({day:+o.day||0,start:String(o.start||'18:00').slice(0,5),end:String(o.end||'19:30').slice(0,5),venueId:String(o.venueId||''),group:String(o.group||'').slice(0,40)});
     const subscribe=()=>{unsub.forEach(u=>u());unsub=[
       F.onSnapshot(F.doc(db,...base,'meta','config'),s=>{const c=s.exists()?s.data():null;S.config=c&&Array.isArray(c.venues)&&c.venues.length?{venues:c.venues.map(v=>({id:String(v.id),name:String(v.name||'Lieu').slice(0,60),lat:typeof v.lat==='number'?v.lat:null,lon:typeof v.lon==='number'?v.lon:null}))}:{venues:DEF_VENUES.map(v=>({...v}))};render()},err),
