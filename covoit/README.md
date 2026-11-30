@@ -65,7 +65,9 @@ Accueil (carte + bandeaux Stade/Palindrome + bouton S'inscrire + prochain entra�
 - Bouton GO : ouvre Google Maps (tous les arrêts) / Waze / Plans.
 - Récap de la semaine à copier ou envoyer sur WhatsApp ; tableau d'équité (trajets conduits sur 4 semaines).
 - Macaron bleu « adresse validée » posé par l'organisateur.
-- Aperçu « voiture en direct » : simulation uniquement (pas encore de vraie géolocalisation).
+- Départ en direct : de 3 h avant le début (aller) à 30 min après la fin (retour), un parent appuie sur « Je suis prêt à partir » → point vert clignotant, les autres réservent d'un clic ; « Je pars » → point vert fixe qui suit la position GPS du téléphone (appli ouverte), arrêt automatique à l'arrivée au lieu. Fonctions `nowSlot`, `vLive`, `startWatch`, `stopWatch`.
+- Pastille rouge sur l'onglet Familles (organisateur) : nombre de familles sans macaron bleu.
+- Aperçu « voiture en direct » sur l'accueil : simple simulation de démonstration.
 - Présentation en plusieurs écrans au démarrage (`INTRO`), écran Confidentialité (`PRIV`).
 
 ---
@@ -85,6 +87,7 @@ Fiche famille `families/{uid}` (`uid` = identifiant Firebase Auth du parent) :
 ```
 parent, kids, role ('papa'|'maman'|'parent'), phone, email, spot (adresse ou point de RDV),
 quartier, lat, lon, approx (position arrondie), seats (places), verified (macaron bleu),
+live  : null | { st:'ready'|'go', d:'AAAA-MM-JJ', s:sessionId, r:'a'|'r', n:places, at:horodatage ms, lat, lon }  // ignoré après 3 h
 rec   : { "<sessionId>_<a|r>": {k:'offer', n:3} | {k:'need', w:'<uidConducteur>'} }   // chaque semaine
 rides : { "<AAAA-MM-JJ>_<sessionId>_<a|r>": {k:'offer'|'need'|'none'|'auto', n, w} } // exceptions datées
 updated
@@ -136,5 +139,5 @@ Essayer en local (mode démonstration) : mettre temporairement `firebase: null` 
 
 ## 8. Idées en attente (décidées avec Pascal, pas encore faites)
 
-- Vraie géolocalisation de la voiture pendant le trajet (partage volontaire, arrêt automatique).
+- Notification par email à chaque inscription (option : service d'envoi gratuit, ou extension Firebase sur l'offre Blaze).
 - Masquer les numéros de téléphone sauf entre parents d'un même trajet (demande une nouvelle structure de données).
