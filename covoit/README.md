@@ -73,6 +73,7 @@ Accueil (carte + bandeaux Stade/Palindrome + bouton S'inscrire + prochain entra�
 - Infos légales (vue `legal`, fonction `vLegal`, textes dans `LEGAL`) : mentions légales, confidentialité, conditions d'utilisation. Liens en bas de l'onglet Plus et sous le bouton Envoyer de la fiche. Coordonnées de l'éditeur dans la constante `EDITEUR` (SIRET et adresse à compléter). Si les données collectées changent, mettre à jour le texte « Confidentialité ».
 - Calculateur de frais (onglet Plus, `vCalc` / `calcOut`) : distance préremplie depuis la fiche (vol d'oiseau × 1,3), carburant seul, économie en se relayant sur la saison.
 - Carte : le drapeau et le lien Leaflet sont retirés du crédit (`setPrefix(false)`) ; garder « © OpenStreetMap », obligatoire. En mode placement, bouton « Annuler ».
+- Bouton « Voir le trajet » sur les trajets proposés (Familles) : action `route-of`, carte avec le parcours du conducteur (lieu → enfants réservés → chez lui au retour, l'inverse à l'aller) et résumé dans la barre (`S.routeInfo`). Si le conducteur n'a pas placé son point, la barre le signale.
 - Version en micro police sous le titre (`APP_VER`, `APP_MAJ`, `APP_NEE`).
 - Pastille rouge sur l'onglet Familles (organisateur) : nombre de familles sans macaron bleu.
 - Aperçu « voiture en direct » sur l'accueil : simple simulation de démonstration.
