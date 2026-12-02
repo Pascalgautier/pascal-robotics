@@ -144,7 +144,7 @@ const SEASON={stade:{col:'#F5A300',tag:'Stade · été',sub:'près de la gare',i
 const vSeason=v=>SEASON[v.id]||(/stade/i.test(v.name)?SEASON.stade:/palindrome/i.test(v.name)?SEASON.palin:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V0.39',APP_MAJ='2026-12-02',APP_NEE='2026-11-30';
+const APP_VER='V0.40',APP_MAJ='2026-12-02',APP_NEE='2026-11-30';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.textContent=APP_VER+' · mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -215,6 +215,7 @@ function initMap(){
   if(MAP||!window.L)return;
   MAP=L.map('map',{zoomControl:false,attributionControl:true}).setView([48.07,-0.765],13);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(MAP);
+  MAP.attributionControl.setPrefix(false);
   L.control.zoom({position:'bottomright'}).addTo(MAP);
   MAP.createPane('venues');MAP.getPane('venues').style.zIndex=680;
   LAYER=L.layerGroup().addTo(MAP);
@@ -248,7 +249,7 @@ function drawMap(){
   else if(!S.fitted&&pts.length){MAP.fitBounds(pts,{padding:[50,50],maxZoom:14});S.fitted=true}
   const bar=$('mapbar');bar.className=S.placing?'place':'';
   if(S.carOn){bar.className='';bar.innerHTML='<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><span class="pill" style="margin:0 0 4px;background:#F5A300;color:#1b1300">Aperçu · bientôt dans l\'appli</span><br><b>La voiture de Pascal en direct</b>'+(S.carInfo&&S.carInfo.via.length?'<br><span class="small">passe prendre '+esc(S.carInfo.via.join(' et '))+'</span>':'')+'<br><span id="carEta" class="muted">Calcul du trajet…</span></div><button data-act="car-stop" style="flex:none">Fermer</button></div>'}
-  else if(S.placing)bar.textContent=S.placing==='home'?'Touchez la carte à l\'endroit de votre domicile ou point de rendez-vous.':S.placing.startsWith('fam:')?'Touchez la carte pour placer '+((fam(S.placing.slice(4))||{}).parent||'cette famille')+' (zone approximative, environ 300 m).':'Touchez la carte pour placer : '+venue(S.placing.slice(6)).name;
+  else if(S.placing){bar.innerHTML='<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span>'+esc(S.placing==='home'?'Touchez la carte à l\'endroit de votre domicile ou point de rendez-vous.':S.placing.startsWith('fam:')?'Touchez la carte pour placer '+((fam(S.placing.slice(4))||{}).parent||'cette famille')+' (zone approximative, environ 300 m).':'Touchez la carte pour placer : '+venue(S.placing.slice(6)).name)+'</span><button data-act="place-cancel" style="flex:none;min-height:36px;padding:4px 12px;background:#fff;color:#14304a;border:0">Annuler</button></div>'}
   else if(S.sel){const s=S.sessions[S.sel.sid];bar.innerHTML=s?'<b>'+esc(cap(fmtD(S.sel.date)))+' · '+(S.dir==='a'?'aller':'retour')+'</b> · <span style="color:#14304a">●</span> conducteurs <span style="color:#7b4fc9">●</span> cherchent <button class="ghost" data-act="tab" data-v="semaine" style="min-height:32px;padding:4px 10px">‹ Retour au créneau</button>':''}
   else if(S.tab==='carte')bar.innerHTML='<button class="ghost" data-act="tab" data-v="'+(S.backTab||'accueil')+'" style="min-height:32px;padding:4px 10px">‹ Retour</button>';
   else bar.innerHTML='';
@@ -319,7 +320,7 @@ function vFamily(){
   '<label for="f-quart">Quartier</label><input id="f-quart" list="quartiers" value="'+esc(d.quartier||'')+'" placeholder="Hilard"><datalist id="quartiers">'+["Centre-ville", "Hilard", "Saint-Nicolas", "Avesnières", "Bourny", "Les Pommeraies", "Grenoux", "Thévalles", "Pavement", "Le Ferrié", "Les Fourches", "Kellermann", "La Gare", "Saint-Pierre", "Changé", "Saint-Berthevin", "Bonchamp", "L'Huisserie", "Louverné"].map(q=>'<option value="'+esc(q)+'">').join('')+'</datalist>'+
   '<label><input type="checkbox" id="f-approx" '+(d.approx?'checked':'')+'>Ne pas montrer mon adresse exacte : seulement une zone d\'environ 300 m sur la carte</label>'+
   '<div class="card"><b>Position sur la carte :</b> '+(d.lat!=null?'placée ✓':'<span style="color:var(--track)">pas encore placée</span>')+'<div class="row" style="margin-top:8px"><button data-act="place-home">'+(d.lat!=null?'Ajuster':'Placer')+' sur la carte</button></div></div>'+
-  (S.askPos?'<div class="alert"><b>Vous n\'êtes pas encore sur la carte.</b> Sans repère, les autres parents ne savent pas si vous êtes sur le trajet de leur enfant, et ils hésitent à réserver. Placez-vous au moins à peu près (votre quartier suffit).<div class="row" style="margin-top:8px"><button class="pri" data-act="place-home">Placer sur la carte</button><button class="ghost" data-act="save-anyway">Envoyer quand même</button></div></div>':'')+'<div class="row" style="margin-top:14px"><button class="pri" data-act="save-fam" style="font-size:17px;padding:12px 28px">Envoyer</button>'+(me()?'<button class="ghost" data-act="del-fam">Supprimer ma fiche</button>':'')+'</div>'+
+  (S.askPos?'<div class="alert"><b>Vous n\'êtes pas encore sur la carte.</b> Sans repère, les autres parents ne savent pas si vous êtes sur le trajet de leur enfant, et ils hésitent à réserver. Placez-vous au moins à peu près (votre quartier suffit).<div class="row" style="margin-top:8px"><button class="pri" data-act="place-home">Placer sur la carte</button><button class="ghost" data-act="save-anyway">Envoyer quand même</button></div></div>':'')+'<div class="row" style="margin-top:14px"><button class="pri" data-act="save-fam" style="font-size:17px;padding:12px 28px">Envoyer</button>'+(me()?'<button class="ghost" data-act="del-fam">Supprimer ma fiche</button>':'')+'</div><p class="small">En envoyant votre fiche, vous acceptez les <button class="ghost" data-act="legal" data-v="cgu" style="min-height:0;padding:0 2px;font-size:13px;text-decoration:underline">conditions d\'utilisation</button> et la <button class="ghost" data-act="legal" data-v="confid" style="min-height:0;padding:0 2px;font-size:13px;text-decoration:underline">politique de confidentialité</button>.</p>'+
   (S.confirmDel?'<div class="alert">Supprimer votre fiche et tous vos trajets ?<div class="row" style="margin-top:8px"><button class="pri" data-act="del-yes">Oui, supprimer</button><button data-act="del-no">Annuler</button></div></div>':'')}
 function recapText(){
   const m=monday(S.week),sl=weekSlots(S.week);let t='🚗 Covoiturage athlé · semaine du '+m.getDate()+' '+MONTHS[m.getMonth()]+'\n';
@@ -336,12 +337,13 @@ function vPlus(){
   '<textarea id="recap" readonly aria-label="Texte du récap">'+esc(txt)+'</textarea><div class="row" style="margin-top:8px"><button class="pri" data-act="copy">Copier</button><a class="btn wa" href="'+esc('https://wa.me/?text='+encodeURIComponent(txt))+'" target="_blank" rel="noopener">Envoyer dans WhatsApp</a><span class="muted" id="copied"></span></div>'+
   '<h2 class="sec-t">Qui conduit le plus ?</h2><p class="muted">Trajets faits avec au moins un passager, sur les 4 dernières semaines.</p>'+
   (rows.length?'<table><tr><td>Famille</td><td class="n">Conduits</td><td style="width:30%"></td><td class="n">Passager</td></tr>'+rows.map(r=>'<tr><td>'+fname(r.f)+'</td><td class="n">'+r.drive+'</td><td><div class="ebar" style="width:'+(r.drive/mx*100)+'%"></div></td><td class="n">'+r.ride+'</td></tr>').join('')+'</table>':'<p class="muted">Pas encore de données.</p>');
+  h+='<h2 class="sec-t">Calculer les frais</h2>'+vCalc();
   h+='<h2 class="sec-t">Confidentialité</h2>'+privHtml();
   h+='<h2 class="sec-t">Installer l\'appli</h2>'+installHelp()+'<p><button class="ghost" data-act="intro-open">Revoir la présentation</button></p>';
   h+='<h2 class="sec-t">Organisateur</h2>'+vOrga();
   if(S.mode==='live')h+='<h2 class="sec-t">Groupe</h2><button class="ghost" data-act="leave">Changer de code de groupe</button>';
   if(S.mode==='demo'&&CFG.firebase)h+='<h2 class="sec-t">Démo</h2><button data-act="leave">Quitter la démo</button>';
-  return h}
+  return h+legalLinks()}
 function installHelp(){
   if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return '<p class="good">L\'appli est installée sur cet appareil.</p>';
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -447,6 +449,59 @@ function vFams(){
   for(const[u,f]of list){const role=cap((f.role&&f.role!=='parent')?f.role:'parent');
     h+='<tr data-act="locate" data-v="'+esc(u)+'" tabindex="0" style="cursor:pointer'+(liveOf(f)?';background:light-dark(#e8f7ee,#12301f)':u===S.uid?';background:light-dark(#fdecea,#3a1a14)':'')+'"><td data-l="Parent"><span>'+liveCell(u,f)+'<b>'+esc(f.parent||'?')+'</b> '+vb(f)+' <span class="muted">'+esc(role)+'</span>'+(u===S.uid?' <span class="pill">vous</span>':'')+'</span></td><td data-l="Enfant"><span>'+esc(f.kids||'—')+'</span></td><td data-l="Téléphone"><span>'+(f.phone?'<a class="tel" href="tel:'+esc(f.phone.replace(/[^\d+]/g,''))+'">'+esc(f.phone)+'</a>':'—')+'</span></td><td data-l="Email"><span>'+(f.email?'<a href="mailto:'+esc(f.email)+'" style="overflow-wrap:anywhere">'+esc(f.email)+'</a>':'—')+'</span></td><td data-l="Adresse"><span>'+esc(f.spot||'—')+(f.quartier?'<br><span class="muted">Quartier '+esc(f.quartier)+'</span>':'')+(f.lat!=null?(f.approx?'<br><span class="zone">Zone approximative</span>':'')+(S.config.venues.some(v=>v.lat!=null)?'<br><span class="small">'+S.config.venues.filter(v=>v.lat!=null).map(v=>esc(v.name)+' ≈ '+esc(kmTxt(km(f,v)))).join(' · ')+'</span>':'')+'<br><span style="color:var(--track);font-weight:600">Voir sur la carte ›</span>':'<br><span class="zone">⚠ Pas encore placé sur la carte</span>')+(f.fictif?' <span class="small">(fictif)</span>':'')+(S.org?'<br><button class="ghost" data-act="place-fam" data-v="'+esc(u)+'" style="min-height:34px;padding:4px 10px;margin-top:4px">'+(f.lat!=null?'Déplacer':'Placer')+' sur la carte</button>':'')+(S.org?'<br><button class="ghost" data-act="verify" data-v="'+esc(u)+'" style="min-height:34px;padding:4px 10px;margin-top:4px">'+(f.verified?'Retirer la validation':'Valider l\'adresse')+'</button>':'')+'</span></td></tr>'}
   return h+'</tbody></table>'+(S.mode==='demo'?'<p class="small">(Noms, téléphones et adresses fictifs, sauf la fiche de Pascal : c\'est une démonstration.)</p>':'')+'<p class="small" style="display:flex;gap:6px;align-items:center">'+VBADGE+'Adresse vérifiée par l\'organisateur</p>'}
+
+/* ---------- infos légales (mentions, confidentialité, conditions) ---------- */
+// SIRET et adresse de l'éditeur : à compléter ici (laisser '' tant qu'ils ne sont pas connus).
+const EDITEUR={nom:'Pascal Robotics',forme:'entreprise individuelle de Pascal Gautier',siret:'',adresse:'Laval (Mayenne)',email:'pgautier@pascal-robotics.fr'};
+const LEGAL={
+ mentions:['Mentions légales',[
+  ['Éditeur',"Covoit' Athlé Laval est édité par "+EDITEUR.nom+', '+EDITEUR.forme+'. Adresse : '+EDITEUR.adresse+'. SIRET : '+(EDITEUR.siret||'en cours d\'ajout')+'. Contact : '+EDITEUR.email+'.'],
+  ['Directeur de la publication','Pascal Gautier.'],
+  ['Hébergement',"Les pages de l'appli sont hébergées par GitHub, Inc. (GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis. Les fiches des familles et les trajets sont stockés chez Google Ireland Limited (service Firebase), Gordon House, Barrow Street, Dublin 4, Irlande."],
+  ['Services utilisés par l\'appli',"Fond de carte : OpenStreetMap (© les contributeurs d'OpenStreetMap). Recherche d'adresse : Géoplateforme de l'IGN et API Adresse de l'État. Polices de caractères : Google Fonts. Les boutons Waze, Google Maps, Plans et WhatsApp ouvrent ces services ; nous ne sommes pas responsables de leur contenu ni de leur fonctionnement."],
+  ['Propriété',"Le nom Covoit' Athlé Laval, l'interface, les textes et le code de l'appli appartiennent à "+EDITEUR.nom+". Pour les réutiliser, il suffit de demander. Les informations saisies par les familles restent les leurs : elles servent uniquement à faire fonctionner le covoiturage du groupe."],
+  ['Cookies',"L'appli n'utilise ni cookie publicitaire ni mesure d'audience. Elle garde seulement sur votre téléphone quelques réglages utiles (le code du groupe, vos choix d'affichage) et un identifiant technique anonyme qui permet de retrouver votre fiche. Aucun bandeau n'est donc nécessaire."],
+  ['Droit applicable','Droit français.']]],
+ confid:['Confidentialité',[
+  ['Qui s\'occupe de vos données',EDITEUR.nom+' ('+EDITEUR.forme+'), joignable à '+EDITEUR.email+'.'],
+  ['Ce que nous enregistrons',"Le prénom du parent et s'il est papa, maman ou parent. Le ou les prénoms des enfants (jamais de nom de famille). Si vous les donnez : téléphone, email, adresse ou point de rendez-vous, quartier. Votre position sur la carte, arrondie à environ 300 m sauf si vous décochez l'option. Le nombre de places dans votre voiture, les trajets proposés et réservés. Les remarques que vous envoyez."],
+  ['Position du téléphone',"Elle n'est utilisée que si vous appuyez sur « Je pars », pour montrer votre voiture aux parents du trajet. Le suivi s'arrête à l'arrivée et n'est plus affiché au bout de 3 heures. Il n'y a aucun suivi en dehors de ce moment."],
+  ['À quoi ça sert',"Uniquement à organiser le covoiturage entre les parents du groupe d'athlétisme : voir qui habite près de qui, proposer et réserver des places, prévenir en cas d'imprévu. Rien d'autre."],
+  ['Qui voit quoi',"Seuls les parents qui ont le code du groupe voient les fiches : prénoms, téléphone et email si vous les avez donnés, adresse ou point de rendez-vous, position sur la carte. L'organisateur voit en plus les remarques. Les données ne sont ni vendues, ni prêtées, ni utilisées pour de la publicité."],
+  ['Les enfants',"Les enfants n'ont pas de compte. Seul leur prénom est saisi, par leur parent. L'appli est réservée aux parents et aux adultes qui les accompagnent."],
+  ['Combien de temps',"Votre fiche reste tant que vous l'utilisez. Si vous la supprimez, elle est effacée tout de suite avec vos trajets. Une fiche restée inutilisée pendant 12 mois est supprimée par l'organisateur. Les remarques sont effacées une fois traitées, au plus tard au bout de 12 mois."],
+  ['Où sont les données',"Chez Google (Firebase) et GitHub, présentés dans les mentions légales. Ces prestataires peuvent traiter certaines données hors de l'Union européenne, dans le cadre prévu par le RGPD (clauses contractuelles types, Data Privacy Framework). Le texte tapé dans le champ adresse est envoyé à l'IGN et à l'API Adresse de l'État pour trouver la position."],
+  ['Vos droits',"Vous pouvez à tout moment consulter, corriger ou supprimer votre fiche directement dans l'appli (onglet Familles, « Modifier ma fiche »). Pour toute autre demande (copie de vos données, opposition, limitation), écrivez à "+EDITEUR.email+" ; la réponse arrive sous un mois au plus. En cas de désaccord, vous pouvez saisir la CNIL (cnil.fr)."]]],
+ cgu:['Conditions d\'utilisation',[
+  ['Le principe',"Covoit' Athlé Laval est un outil gratuit d'entraide entre parents pour emmener les enfants aux entraînements d'athlétisme. "+EDITEUR.nom+" fournit l'outil : il n'est ni transporteur, ni organisateur des trajets, ni partie aux arrangements entre familles."],
+  ['Ce que l\'appli ne vérifie pas',"L'appli ne contrôle ni les permis, ni les assurances, ni l'état des voitures, ni les sièges enfants. Le macaron bleu signifie seulement que l'organisateur a vérifié l'adresse de la famille."],
+  ['Si vous conduisez',"Vous avez un permis valable et une assurance auto qui couvre les passagers ; demandez à votre assureur de vous confirmer que le covoiturage est bien couvert. Votre voiture est en bon état. Chaque enfant a sa place avec ceinture et, si son âge ou sa taille l'exige, un siège ou un rehausseur adapté. Vous respectez le code de la route et ne prenez pas le volant après avoir bu ou si vous êtes trop fatigué."],
+  ['Si vous confiez votre enfant',"Vous restez responsable de votre enfant et vous choisissez à qui vous le confiez. Fournissez un rehausseur si le conducteur n'en a pas. Prévenez le conducteur au plus tôt en cas d'absence ou de retard."],
+  ['L\'argent',"Le covoiturage reste sans bénéfice. Le plus simple est de conduire chacun son tour. Si des familles partagent des frais, ce n'est que pour couvrir les dépenses réelles du trajet (carburant, péage, stationnement), comme le prévoit le Code des transports. Le calculateur de frais donne une estimation, sans valeur d'engagement. L'appli ne gère aucun paiement."],
+  ['Bon usage',"Donnez des informations exactes et seulement des prénoms. Le code du groupe se partage uniquement entre les parents du club. Pas d'usage commercial, pas de propos blessants. L'organisateur peut retirer une fiche en cas d'abus."],
+  ['Responsabilité',"L'appli est fournie telle quelle, sans garantie qu'elle fonctionne en permanence. "+EDITEUR.nom+" n'est pas responsable des trajets eux-mêmes (accidents, retards, annulations, comportement des participants), dans les limites prévues par la loi."],
+  ['Quitter l\'appli','Vous pouvez supprimer votre fiche à tout moment depuis « Modifier ma fiche ».'],
+  ['Changements',"Si ces conditions changent, la nouvelle version est annoncée dans l'appli. Droit français ; en cas de souci, on cherche d'abord une solution à l'amiable en écrivant à "+EDITEUR.email+'.']]]};
+function legalLinks(){return '<p class="small" style="margin-top:18px">'+[['mentions','Mentions légales'],['confid','Confidentialité'],['cgu','Conditions d\'utilisation']].map(([k,l])=>'<button class="ghost" data-act="legal" data-v="'+k+'" style="min-height:32px;padding:2px 6px;font-size:13px;color:var(--mute)">'+l+'</button>').join(' · ')+'</p>'}
+function vLegal(){const k=LEGAL[S.legalP]?S.legalP:'mentions',[t,secs]=LEGAL[k];
+  return '<div class="row" style="justify-content:space-between"><button class="ghost" data-act="tab" data-v="'+(S.backTab2||'plus')+'" style="min-height:36px;padding:4px 10px">‹ Retour</button><span class="small">'+APP_VER+'</span></div><div class="seg" style="margin:10px 0">'+[['mentions','Mentions'],['confid','Confidentialité'],['cgu','Conditions']].map(([x,l])=>'<button class="'+(x===k?'on':'')+'" data-act="legal" data-v="'+x+'">'+l+'</button>').join('')+'</div><h2 class="sec-t" style="margin-top:6px">'+esc(t)+'</h2>'+secs.map(([h,p])=>'<h3 style="font-size:20px;margin:16px 0 4px">'+esc(h)+'</h3><p style="margin:0;line-height:1.5">'+esc(p)+'</p>').join('')+'<p class="small" style="margin-top:20px">Dernière mise à jour : '+APP_MAJ.split('-').reverse().join('/')+'</p>'}
+
+/* ---------- calculateur de frais ---------- */
+function calcDefaults(){const m=me(),vs=S.config.venues.filter(v=>v.lat!=null),v=vs[0];const d=m&&v&&m.lat!=null?Math.max(1,Math.round(km(m,v)*1.3*10)/10):5;return{venue:v?v.id:'',dist:d,trips:2,conso:6,prix:1.75,fams:3,per:2,weeks:35}}
+function vCalc(){const c=S.calc||(S.calc=calcDefaults()),vs=S.config.venues.filter(v=>v.lat!=null),m=me();
+  const num=(id,l,val,step,unit)=>'<div><label for="c-'+id+'">'+l+'</label><input id="c-'+id+'" data-calc="'+id+'" type="number" inputmode="decimal" step="'+step+'" min="0" value="'+val+'">'+(unit?'<span class="small">'+unit+'</span>':'')+'</div>';
+  return '<div id="calc"><p class="muted">Combien coûtent les trajets d\'une saison, et combien on économise en se relayant ? Les valeurs sont modifiables.</p>'+
+  (vs.length?'<label for="c-venue">Lieu d\'entraînement</label><select id="c-venue" data-calc="venue">'+vs.map(v=>'<option value="'+esc(v.id)+'"'+(v.id===c.venue?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select>':'')+
+  '<div class="grid2">'+num('dist','Distance maison → lieu',c.dist,'0.1','km, par la route'+(m&&m.lat!=null?' (estimée depuis votre fiche)':''))+'<div><label for="c-trips">Pour un entraînement</label><select id="c-trips" data-calc="trips"><option value="2"'+(c.trips==2?' selected':'')+'>J\'emmène et je reste sur place</option><option value="4"'+(c.trips==4?' selected':'')+'>Je dépose, puis je reviens chercher</option></select></div></div>'+
+  '<div class="grid2">'+num('conso','Consommation',c.conso,'0.1','litres aux 100 km')+num('prix','Prix du carburant',c.prix,'0.01','€ le litre')+'</div>'+
+  '<div class="grid2">'+num('per','Entraînements par semaine',c.per,'1','')+num('weeks','Semaines dans la saison',c.weeks,'1','')+'</div>'+
+  num('fams','Familles qui se relaient',c.fams,'1','vous compris')+'<div id="calc-out" style="margin-top:12px">'+calcOut()+'</div></div>'}
+function calcOut(){const c=S.calc;const n=Math.max(1,Math.round(+c.fams||1)),kmE=(+c.dist||0)*(+c.trips||2),eurE=kmE*(+c.conso||0)/100*(+c.prix||0),nE=(+c.per||0)*(+c.weeks||0);
+  const seul=eurE*nE,part=seul/n,eco=seul-part,kmEvit=kmE*nE*(1-1/n);const eur=x=>x.toLocaleString('fr-FR',{maximumFractionDigits:x<20?2:0})+' €';
+  return '<div class="card" style="border:2px solid #1f8f5a"><span class="small">Sur la saison, en vous relayant à '+n+' familles</span><div style="font:700 36px/1.1 \'Barlow Condensed\',sans-serif;color:#1f8f5a">'+eur(eco)+' économisés</div><p class="muted" style="margin:6px 0 0">Seul : '+eur(seul)+' de carburant ('+Math.round(kmE*nE)+' km). À '+n+' : '+eur(part)+' chacun, et '+Math.round(nE*(1-1/n))+' entraînements où vous ne prenez pas la voiture.</p><p class="muted" style="margin:4px 0 0">Un entraînement coûte '+eur(eurE)+' ('+String(Math.round(kmE*10)/10).replace('.',',')+' km). Environ '+Math.round(kmEvit*0.19)+' kg de CO₂ en moins.</p></div><p class="small">Estimation du carburant seul (sans usure ni assurance). Chacun son tour, personne ne doit rien à personne.</p>'}
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.calc;if(!k||!S.calc)return;
+  if(k==='venue'){const v=S.config.venues.find(x=>x.id===e.target.value),m=me();S.calc.venue=e.target.value;if(v&&m&&m.lat!=null){S.calc.dist=Math.max(1,Math.round(km(m,v)*1.3*10)/10);const i=$('c-dist');if(i)i.value=S.calc.dist}}
+  else S.calc[k]=e.target.value;const o=$('calc-out');if(o)o.innerHTML=calcOut()});
 
 /* ---------- aperçu : voiture en direct (simulation) ---------- */
 let CAR=null;
@@ -561,9 +616,10 @@ function render(){
   const onMap=!gate&&S.tab==='carte',home=!gate&&S.tab==='accueil';
   $('mapwrap').classList.toggle('on',onMap||home);$('mapwrap').classList.toggle('half',home);document.body.classList.toggle('home',home);$('app').style.display=onMap?'none':'';
   if(gate){$('app').innerHTML=S.mode==='init'?'<p class="muted">Chargement…</p>':vGate();return}
+  if(onMap)window.scrollTo(0,0);
   if(onMap||home){document.documentElement.style.setProperty('--hh',(document.querySelector('header').offsetHeight+$('banner').offsetHeight)+'px');initMap();setTimeout(()=>{MAP&&MAP.invalidateSize();drawMap()},0)}
   if(onMap){renderIntro();renderGo();renderPriv();return}
-  $('app').innerHTML=({accueil:vHome,familles:vFams,semaine:vWeek,mine:vMine,famille:vFamily,remarques:vNotes,plus:vPlus}[S.tab]||vHome)();
+  $('app').innerHTML=({accueil:vHome,familles:vFams,semaine:vWeek,mine:vMine,famille:vFamily,remarques:vNotes,plus:vPlus,legal:vLegal}[S.tab]||vHome)();
   renderIntro();renderGo();renderPriv();
   $('inst').style.display=DEFER?'inline-flex':'none'
 }
@@ -624,8 +680,10 @@ document.addEventListener('click',async e=>{
   case'stop-rec':return setRec(sid,dir,null);
   case'route':{const d=slotInfo(date,sid,dir).drivers.find(d=>d.uid===v);if(d){S.route=orderRoute(d,sid,dir);S.tab='carte'}break}
   case'place-home':readDraft();S.placing='home';S.tab='carte';break;
+  case'legal':if(S.tab!=='legal')S.backTab2=S.tab==='famille'?'famille':S.mode==='gate'?'accueil':'plus';S.legalP=v;S.tab='legal';window.scrollTo({top:0});break;
+  case'place-cancel':{const p=S.placing||'';S.placing=null;S.tab=p.startsWith('fam:')?'familles':p==='home'?'famille':'plus';break}
   case'place-venue':S.placing='venue:'+v;S.tab='carte';break;
-  case'place-fam':{if(!S.org)break;const f=fam(v);S.placing='fam:'+v;S.tab='carte';render();const q=f&&((f.spot||'').trim()||(f.quartier||'').trim());if(q){const r=await geocode(/laval|\d{5}|berthevin|chang|bonchamp|huisserie|louvern/i.test(q)?q:q+' Laval');if(r&&r[0]&&MAP)MAP.setView([r[0].lat,r[0].lon],15)}return}
+  case'place-fam':{if(!S.org)break;const f=fam(v);S.placing='fam:'+v;S.tab='carte';render();const q=f&&((f.spot||'').trim()||(f.quartier||'').trim());if(q){const r=await geocode(/laval|\d{5}|berthevin|chang|bonchamp|huisserie|louvern/i.test(q)?q:q+' Laval');if(MAP){if(r&&r[0])MAP.setView([r[0].lat,r[0].lon],15);else MAP.setView([48.07,-0.77],13)}}return}
   case'geo':{readDraft();const q=S.draft.spot.trim();if(!q)return;S.geo='…';render();const r=await geocode(/laval|\d{5}/i.test(q)?q:q+' Laval');S.geo=r||[];if(r&&r.length===1){S.draft.lat=r[0].lat;S.draft.lon=r[0].lon}break}
   case'geo-pick':{readDraft();const r=S.geo&&S.geo[+v];if(r){S.draft.lat=r.lat;S.draft.lon=r.lon;S.draft.spot=r.label;S.geo=null}break}
   case'save-anyway':S.posOk=true;/* falls through */
