@@ -17,6 +17,7 @@ Propriétaire et administrateur : Pascal Gautier (pgautier@pascal-robotics.fr).
 1. Travaille uniquement dans `covoit/`.
 2. Après chaque modification de `index.html`, `config.js` ou des icônes, **augmente le numéro de cache** dans `sw.js` :
    `const CACHE = 'covoit-v23';` → `'covoit-v24'`, etc. Sinon certains téléphones gardent l'ancienne version.
+   Augmente aussi la version affichée en micro police sous le titre, dans `index.html` : `APP_VER` (`'V0.39'` → `'V0.40'`) et `APP_MAJ` (date du jour, `AAAA-MM-JJ`). `APP_NEE` = date de création, ne pas changer.
 3. Vérifie que le JavaScript n'a pas d'erreur de syntaxe avant d'envoyer (voir § 6).
 4. Garde le français pour tous les textes affichés. Ton : simple, direct, chaleureux.
 5. Toute donnée venant de la base ou d'un utilisateur s'affiche avec `esc(...)` (protection contre l'injection de code). Ne jamais insérer un texte utilisateur en HTML brut.
@@ -68,6 +69,8 @@ Accueil (carte + bandeaux Stade/Palindrome + bouton S'inscrire + prochain entra�
 - Départ en direct : de 3 h avant le début (aller) à 30 min après la fin (retour), un parent appuie sur « Je suis prêt à partir » → point vert clignotant, les autres réservent d'un clic ; « Je pars » → point vert fixe qui suit la position GPS du téléphone (appli ouverte), arrêt automatique à l'arrivée au lieu. Fonctions `nowSlot`, `vLive`, `startWatch`, `stopWatch`.
 - Notifications à l'organisateur via ntfy (`notifyTopic` dans `config.js`, fonction `notifyOrg`) : nouvelle inscription, nouvelle remarque. Ne jamais y mettre de nom, téléphone ou adresse (le sujet est public).
 - Compte à rebours jusqu'au prochain covoiturage proposé : grande carte sur l'accueil (`cdCard`), « ⏱ J-4 / 3 h / 25 min » sur les trajets de la semaine (`legCd`) et en micro-étiquette sur la carte (`cdMicro`). Rafraîchi chaque minute.
+- Position approximative : une famille peut ne donner que son quartier ou un lieu connu. À l'envoi de la fiche, l'appli cherche la position d'après l'adresse puis le quartier (résultats limités à 30 km autour de Laval) ; si rien n'est trouvé, elle avertit (« Placer sur la carte » ou « Envoyer quand même »). Dans Familles : étiquette « Zone approximative », distance aux lieux d'entraînement, ou « ⚠ Pas encore placé sur la carte ». L'organisateur peut placer ou déplacer une famille (bouton « Placer sur la carte », action `place-fam`, toujours en zone arrondie).
+- Version en micro police sous le titre (`APP_VER`, `APP_MAJ`, `APP_NEE`).
 - Pastille rouge sur l'onglet Familles (organisateur) : nombre de familles sans macaron bleu.
 - Aperçu « voiture en direct » sur l'accueil : simple simulation de démonstration.
 - Présentation en plusieurs écrans au démarrage (`INTRO`), écran Confidentialité (`PRIV`).
