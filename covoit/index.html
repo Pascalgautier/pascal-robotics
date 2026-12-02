@@ -147,7 +147,7 @@ const SEASON={stade:{col:'#F5A300',tag:'Stade · été',sub:'près de la gare',i
 const vSeason=v=>SEASON[v.id]||(/stade/i.test(v.name)?SEASON.stade:/palindrome/i.test(v.name)?SEASON.palin:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V0.44',APP_MAJ='2026-12-02',APP_NEE='2026-11-30';
+const APP_VER='V0.45',APP_MAJ='2026-12-02',APP_NEE='2026-11-30';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.textContent=APP_VER+' · mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -315,8 +315,8 @@ function vMine(){
   const st=new Date();st.setHours(0,0,0,0);const en=new Date(st);en.setDate(st.getDate()+13);
   let h='<h2 class="sec-t" style="margin-top:0">Mes trajets · 14 prochains jours</h2>',n=0;
   for(const sl of slotsBetween(st,en))for(const dir of['a','r']){const e=eff(m,sl.date,sl.sid,dir);if(!e)continue;n++;const i=slotInfo(sl.date,sl.sid,dir),v=venue(sl.s.venueId);let body='';
-    if(e.k==='offer'){const d=i.drivers.find(d=>d.uid===S.uid);body='Vous conduisez · '+(d.pass.length?'passagers : '+d.pass.map(p=>esc(tname(p.f))).join(', '):'aucun passager')+' · '+Math.max(0,d.free)+' place(s) libre(s)'}
-    else{const d=i.drivers.find(d=>d.uid===e.w);if(d)body='<div class="good">Avec '+esc(tname(d.f))+' · <span class="tel">'+esc(d.f.phone||'')+'</span><div class="row" style="gap:8px;margin-top:6px"><span class="small">Confirmé avec le conducteur ?</span>'+waBtn(d.f,confirmMsg(d.f,sl.date,sl.sid,dir,false),'WhatsApp')+'</div></div>';
+    if(e.k==='offer'){const d=i.drivers.find(d=>d.uid===S.uid);body='Vous conduisez · '+(d.pass.length?'passagers : '+d.pass.map(p=>esc(tname(p.f))).join(', '):'aucun passager')+' · '+Math.max(0,d.free)+' place(s) libre(s)';if(sl.date===todayIso()&&d.pass.length)body+=d.pass.map(p=>'<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:6px"><b>'+esc(tname(p.f))+'</b>'+boardCtl(p,sl.date,sl.sid,dir)+'</div>').join('')}
+    else{const d=i.drivers.find(d=>d.uid===e.w);if(d){const bx=((d.f.board||{})[key(sl.date,sl.sid,dir)]||{})[S.uid];body='<div class="good">'+(bx?'<div style="font-weight:700;margin-bottom:4px">'+boardLine({f:d.f,dir,s:bx.s,t:bx.t})+'</div>':'')+'Avec '+esc(tname(d.f))+' · <span class="tel">'+esc(d.f.phone||'')+'</span>'+(bx?'':'<div class="row" style="gap:8px;margin-top:6px"><span class="small">Confirmé avec le conducteur ?</span>'+waBtn(d.f,confirmMsg(d.f,sl.date,sl.sid,dir,false),'WhatsApp')+'</div>')+'</div>'}
       else{const alts=i.drivers.filter(d=>d.free>0).sort((a,b)=>km(m,a.f)-km(m,b.f));body='<div class="alert">'+(e.w?'Votre conducteur habituel ne conduit pas ce jour-là.':'Pas encore de conducteur.')+(alts.length?' Disponibles : '+alts.slice(0,3).map(a=>esc(a.f.parent)+' ('+kmTxt(km(m,a.f))+')').join(', '):' Aucun conducteur disponible pour l\'instant.')+'</div>'}}
     h+='<div class="card"><h4>'+cap(fmtD(sl.date))+' · '+(dir==='a'?'aller '+esc(sl.s.start):'retour '+esc(sl.s.end))+' · '+esc(v.name)+'</h4>'+body+'<div class="row" style="margin-top:8px"><button data-act="open" data-d="'+sl.date+'" data-s="'+esc(sl.sid)+'" data-dir="'+dir+'">Ouvrir</button></div></div>'}
   if(!n)h+='<p class="muted">Aucun trajet prévu. Ouvrez un créneau dans l\'onglet Semaine pour proposer ou demander une place.</p>';
@@ -462,6 +462,23 @@ function vFams(){
     h+='<tr data-act="locate" data-v="'+esc(u)+'" tabindex="0" style="cursor:pointer'+(liveOf(f)?';background:light-dark(#e8f7ee,#12301f)':u===S.uid?';background:light-dark(#fdecea,#3a1a14)':'')+'"><td data-l="Parent"><span>'+liveCell(u,f)+'<b>'+esc(f.parent||'?')+'</b> '+vb(f)+' <span class="muted">'+esc(role)+'</span>'+(u===S.uid?' <span class="pill">vous</span>':'')+'</span></td><td data-l="Enfant"><span>'+esc(f.kids||'—')+'</span></td><td data-l="Téléphone"><span>'+(f.phone?'<a class="tel" href="tel:'+esc(f.phone.replace(/[^\d+]/g,''))+'">'+esc(f.phone)+'</a>':'—')+'</span></td><td data-l="Email"><span>'+(f.email?'<a href="mailto:'+esc(f.email)+'" style="overflow-wrap:anywhere">'+esc(f.email)+'</a>':'—')+'</span></td><td data-l="Adresse"><span>'+esc(f.spot||'—')+(f.quartier?'<br><span class="muted">Quartier '+esc(f.quartier)+'</span>':'')+(f.lat!=null?(f.approx?'<br><span class="zone">Zone approximative</span>':'')+(S.config.venues.some(v=>v.lat!=null)?'<br><span class="small">'+S.config.venues.filter(v=>v.lat!=null).map(v=>esc(v.name)+' ≈ '+esc(kmTxt(km(f,v)))).join(' · ')+'</span>':'')+'<br><span style="color:var(--track);font-weight:600">Voir sur la carte ›</span>':'<br><span class="zone">⚠ Pas encore placé sur la carte</span>')+(f.fictif?' <span class="small">(fictif)</span>':'')+(S.org?'<br><button class="ghost" data-act="place-fam" data-v="'+esc(u)+'" style="min-height:34px;padding:4px 10px;margin-top:4px">'+(f.lat!=null?'Déplacer':'Placer')+' sur la carte</button>':'')+(S.org?'<br><button class="ghost" data-act="verify" data-v="'+esc(u)+'" style="min-height:34px;padding:4px 10px;margin-top:4px">'+(f.verified?'Retirer la validation':'Valider l\'adresse')+'</button>':'')+'</span></td></tr>'}
   return h+'</tbody></table>'+(S.mode==='demo'?'<p class="small">(Noms, téléphones et adresses fictifs, sauf la fiche de Pascal : c\'est une démonstration.)</p>':'')+'<p class="small" style="display:flex;gap:6px;align-items:center">'+VBADGE+'Adresse vérifiée par l\'organisateur</p>'}
 
+/* ---------- enfant à bord / bien arrivé ---------- */
+// Le conducteur coche chaque enfant : « À bord » puis « Bien arrivé ». Stocké dans SA fiche : board[clé du trajet][uid passager] = {s:'in'|'ok', t}.
+const hmOf=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function boardMsg(pf,st,dir,vname){const k=pf.kids||'ton enfant',m=me()||{};return st==='in'?'Bonjour '+(pf.parent||'')+', '+k+' est à bord avec moi, on part'+(dir==='a'?' pour l\'entraînement.':'.')+' '+(m.parent||''):(dir==='a'?'Bonjour '+(pf.parent||'')+', on est bien arrivés à l\'entraînement'+(vname?' ('+vname+')':'')+' avec '+k+'. ':'Bonjour '+(pf.parent||'')+', je viens de déposer '+k+', tout va bien. ')+(m.parent||'')}
+function boardCtl(p,date,sid,dir){const k=key(date,sid,dir),b=((me()||{}).board||{})[k]||{},st=b[p.uid],v=venue((S.sessions[sid]||{}).venueId);
+  const btn=(s2,l,cls)=>'<button class="'+cls+'" data-act="board" data-v="'+esc(p.uid)+'" data-k="'+esc(k)+'" data-st="'+s2+'" style="min-height:36px;padding:4px 12px">'+l+'</button>';
+  let h='<div class="row" style="gap:6px;margin-top:6px;align-items:center">';
+  if(!st)h+=btn('in','🚗 À bord','sec');
+  else if(st.s==='in')h+='<span class="small" style="color:#1f8f5a;font-weight:700">À bord ✓ '+hmOf(st.t)+'</span>'+btn('ok','✅ Bien arrivé','pri');
+  else h+='<span class="small" style="color:#1f8f5a;font-weight:700">Arrivé ✓ '+hmOf(st.t)+'</span>';
+  if(st)h+=(p.f.phone?'<a class="btn wa" style="min-height:36px;padding:4px 10px;font-size:14px" href="'+esc('https://wa.me/'+waNum(p.f.phone)+'?text='+encodeURIComponent(boardMsg(p.f,st.s,dir,v&&v.name)))+'" target="_blank" rel="noopener">Prévenir '+esc(p.f.parent||'')+'</a>':'')+btn('','↺','ghost');
+  return h+'</div>'}
+function myBoard(){const out=[],today=todayIso();if(!S.uid)return out;
+  for(const[u,f]of Object.entries(S.fams))for(const[k,b]of Object.entries(f.board||{})){if(k.slice(0,10)!==today)continue;const x=b&&b[S.uid];if(!x||Date.now()-x.t>5*3600e3)continue;const[,sid,dir]=k.split('_');out.push({f,sid,dir,s:x.s,t:x.t})}
+  return out.sort((a,b)=>b.t-a.t)}
+function boardLine(x){const m=me()||{},k=m.kids||'Votre enfant';return x.s==='in'?'🚗 '+esc(k)+' est à bord avec '+esc(x.f.parent||'le conducteur')+' ('+hmOf(x.t)+')':'✅ '+esc(k)+' : arrivée confirmée par '+esc(x.f.parent||'le conducteur')+' à '+hmOf(x.t)+(x.dir==='a'?' (entraînement)':' (retour)')}
+
 /* ---------- confirmer une réservation avec le conducteur ---------- */
 function confirmMsg(df,date,sid,dir,rec){const m=me()||{},se=S.sessions[sid]||{},v=venue(se.venueId);return 'Bonjour '+(df.parent||'')+", j'ai réservé une place pour "+(m.kids||'mon enfant')+' '+(rec?'chaque '+(fmtD(date).split(' ')[0]):fmtD(date))+(dir==='a'?" à l'aller de "+(se.start||''):' au retour de '+(se.end||''))+(v&&v.name?' ('+v.name+')':'')+". C'est bon pour toi ? "+(m.parent||'')}
 function waBtn(df,txt,label){if(!df||!df.phone)return '<span class="small">Pas de numéro : confirmez par le groupe WhatsApp.</span>';return '<a class="btn wa" style="min-height:36px;padding:4px 12px;font-size:14px" href="'+esc('https://wa.me/'+waNum(df.phone)+'?text='+encodeURIComponent(txt))+'" target="_blank" rel="noopener">'+esc(label||'Confirmer sur WhatsApp')+'</a>'}
@@ -488,6 +505,7 @@ const LEGAL={
   ['Qui s\'occupe de vos données',EDITEUR.nom+' ('+EDITEUR.forme+'), joignable à '+EDITEUR.email+'.'],
   ['Ce que nous enregistrons',"Le prénom du parent et s'il est papa, maman ou parent. Le ou les prénoms des enfants (jamais de nom de famille). Si vous les donnez : téléphone, email, adresse ou point de rendez-vous, quartier. Votre position sur la carte, arrondie à environ 300 m sauf si vous décochez l'option. Le nombre de places dans votre voiture, les trajets proposés et réservés. Les remarques que vous envoyez."],
   ['Position du téléphone',"Elle n'est utilisée que si vous appuyez sur « Je pars », pour montrer votre voiture aux parents du trajet. Le suivi s'arrête à l'arrivée et n'est plus affiché au bout de 3 heures. Il n'y a aucun suivi en dehors de ce moment."],
+  ['Enfant à bord, bien arrivé',"Le conducteur peut indiquer qu'un enfant est monté puis bien arrivé. L'heure est enregistrée avec le trajet et affichée au parent de l'enfant le jour même ; elle est effacée au trajet suivant du conducteur."],
   ['À quoi ça sert',"Uniquement à organiser le covoiturage entre les parents du groupe d'athlétisme : voir qui habite près de qui, proposer et réserver des places, prévenir en cas d'imprévu. Rien d'autre."],
   ['Qui voit quoi',"Seuls les parents qui ont le code du groupe voient les fiches : prénoms, téléphone et email si vous les avez donnés, adresse ou point de rendez-vous, position sur la carte. L'organisateur voit en plus les remarques. Les données ne sont ni vendues, ni prêtées, ni utilisées pour de la publicité."],
   ['Les enfants',"Les enfants n'ont pas de compte. Seul leur prénom est saisi, par leur parent. L'appli est réservée aux parents et aux adultes qui les accompagnent."],
@@ -577,7 +595,7 @@ function vLive(){
   if(m&&L){
     const i=slotInfo(L.d,L.s,L.r),d=i.drivers.find(d=>d.uid===S.uid),pass=d?d.pass:[],s=S.sessions[L.s],v=venue(s?.venueId);
     h+='<div class="card livecard"><div class="row" style="gap:8px"><span class="ldot'+(L.st==='ready'?' blink':'')+'"></span><b style="font-size:18px">'+(L.st==='ready'?'Vous êtes visible : prêt à partir':'En route : votre position est partagée')+'</b></div><div class="muted">'+(L.r==='a'?'Aller':'Retour')+(s?' · '+esc(L.r==='a'?s.start:s.end):'')+' · '+esc(v.name)+' · '+Math.max(0,d?d.free:L.n)+' place(s) libre(s)</div>';
-    h+='<div style="margin-top:8px"><b>Mes passagers</b>'+(pass.length?pass.map((p,k)=>'<div class="card" style="margin:6px 0;padding:8px 10px"><b>'+(k+1)+'. '+esc(tname(p.f))+'</b>'+(p.f.spot?'<br><span class="muted">'+esc(p.f.spot)+'</span>':'')+'<div class="row" style="margin-top:4px">'+contact(p.f,'Bonjour '+(p.f.parent||'')+', c\'est '+(m.parent||'')+' : je passe prendre '+(p.f.kids||'ton enfant')+' pour l\'athlé.')+'</div></div>').join(''):'<p class="muted" style="margin:4px 0">Personne pour l\'instant. Les parents vous voient en vert sur la carte.</p>')+'</div>';
+    h+='<div style="margin-top:8px"><b>Mes passagers</b>'+(pass.length?pass.map((p,k)=>'<div class="card" style="margin:6px 0;padding:8px 10px"><b>'+(k+1)+'. '+esc(tname(p.f))+'</b>'+(p.f.spot?'<br><span class="muted">'+esc(p.f.spot)+'</span>':'')+boardCtl(p,L.d,L.s,L.r)+'<div class="row" style="margin-top:4px">'+contact(p.f,'Bonjour '+(p.f.parent||'')+', c\'est '+(m.parent||'')+' : je passe prendre '+(p.f.kids||'ton enfant')+' pour l\'athlé.')+'</div></div>').join(''):'<p class="muted" style="margin:4px 0">Personne pour l\'instant. Les parents vous voient en vert sur la carte.</p>')+'</div>';
     h+='<div class="row" style="margin-top:8px">'+(pass.length?'<button class="pri" data-act="go-live" style="font-size:17px;padding:10px 22px">GO</button>':'')+(L.st==='ready'?'<button class="sec" data-act="live-go">Je pars maintenant</button><button class="ghost" data-act="live-cancel">Je ne peux plus</button>':'<button class="sec" data-act="live-stop">Je suis arrivé</button>')+'</div>';
     if(L.st==='go')h+='<p class="small">Gardez l\'appli ouverte à l\'écran pendant le trajet : sinon votre point se fige.</p>';
     h+='</div>'}
@@ -633,6 +651,7 @@ function render(){
   $('nav').innerHTML=TABS.map(([k,l])=>'<button class="'+(S.tab===k?'on':'')+'" data-act="tab" data-v="'+k+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ICONS[k]+'</svg>'+l+(k==='familles'&&S.org&&S.mode==='live'&&unval()?'<span class="nbadge">'+unval()+'</span>':'')+'</button>').join('');
   let b='';
   if(S.mode==='demo')b='<span><b>Démonstration</b> : familles et horaires d\'exemple, rien n\'est enregistré.</span>';
+  for(const x of myBoard().slice(0,2))b+='<span style="color:#1f8f5a;font-weight:700">'+boardLine(x)+'</span>';
   if(S.note)b+='<span style="color:var(--track)">'+esc(S.note)+'</span>';
   $('banner').innerHTML=b;
   const onMap=!gate&&S.tab==='carte',home=!gate&&S.tab==='accueil';
@@ -698,6 +717,7 @@ document.addEventListener('click',async e=>{
   case'book-once':S.booked={w:v,date,sid,dir,at:Date.now()};return setRide(date,sid,dir,{k:'need',w:v});
   case'book-rec':S.booked={w:v,date,sid,dir,rec:true,at:Date.now()};return setRec(sid,dir,{k:'need',w:v});
   case'booked-close':S.booked=null;break;
+  case'board':{const k=b.dataset.k,st=b.dataset.st,d=myClone(),today=todayIso();d.board=d.board||{};for(const x in d.board)if(x.slice(0,10)<today)delete d.board[x];d.board[k]=d.board[k]||{};if(st)d.board[k][v]={s:st,t:Date.now()};else delete d.board[k][v];return saveMine(d)}
   case'cancel-once':return setRide(date,sid,dir,{k:'none'});
   case'restore':return setRide(date,sid,dir,{k:'auto'});
   case'stop-rec':return setRec(sid,dir,null);
