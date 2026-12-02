@@ -147,7 +147,7 @@ const SEASON={stade:{col:'#F5A300',tag:'Stade · été',sub:'près de la gare',i
 const vSeason=v=>SEASON[v.id]||(/stade/i.test(v.name)?SEASON.stade:/palindrome/i.test(v.name)?SEASON.palin:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V0.45',APP_MAJ='2026-12-02',APP_NEE='2026-11-30';
+const APP_VER='V0.46',APP_MAJ='2026-12-02',APP_NEE='2026-11-30';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.textContent=APP_VER+' · mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -213,7 +213,14 @@ async function geocode(q){
 }
 
 /* ---------- carte ---------- */
-let MAP=null,LAYER=null,VM={};const ROADS={};
+let MAP=null,LAYER=null,VM={};const ROADS={};let CARL=null;const CARS={};
+const CAR_SVG='<svg width="38" height="38" viewBox="0 0 38 38"><circle cx="19" cy="19" r="17" fill="#1fb85a" stroke="#fff" stroke-width="3"/><path d="M11 22.5v-3.2l2-4.6c.3-.7 1-1.2 1.8-1.2h8.4c.8 0 1.5.5 1.8 1.2l2 4.6v3.2c0 .6-.4 1-1 1h-.8a2 2 0 0 1-3.9 0h-5.6a2 2 0 0 1-3.9 0H12c-.6 0-1-.4-1-1zm3-4h10l-1.4-3.2h-7.2z" fill="#fff"/></svg>';
+function carTo(m,to){const fr=m.getLatLng(),t0=performance.now(),D=1500;if(fr.distanceTo(to)<2||fr.distanceTo(to)>20000){m.setLatLng(to);return}cancelAnimationFrame(m._raf);const step=t=>{const k=Math.min(1,(t-t0)/D),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;m.setLatLng([fr.lat+(to[0]-fr.lat)*e,fr.lng+(to[1]-fr.lng)*e]);if(k<1)m._raf=requestAnimationFrame(step)};m._raf=requestAnimationFrame(step)}
+function drawCars(){if(!MAP)return;if(!CARL)CARL=L.layerGroup().addTo(MAP);const seen={};
+  for(const[uid,f]of Object.entries(S.fams)){const Lv=liveOf(f);if(!Lv||Lv.st!=='go'||Lv.lat==null)continue;seen[uid]=1;const at=[Lv.lat,Lv.lon];
+    if(!CARS[uid]){CARS[uid]=L.marker(at,{icon:L.divIcon({className:'',html:'<div class="carpin">'+CAR_SVG+'<span>'+esc(f.parent||'?')+'</span></div>',iconSize:[38,38],iconAnchor:[19,19]}),zIndexOffset:1000}).addTo(CARL);CARS[uid].on('click',()=>{if(!S.placing)showPop(uid)})}
+    else carTo(CARS[uid],at)}
+  for(const u in CARS)if(!seen[u]){CARL.removeLayer(CARS[u]);delete CARS[u]}}
 async function roadPath(pts){try{const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+pts.map(p=>(+p.lon).toFixed(5)+','+(+p.lat).toFixed(5)).join(';')+'?overview=full&geometries=geojson');const j=await r.json();const R=j.routes&&j.routes[0];if(R)return{path:R.geometry.coordinates.map(c=>[c[1],c[0]]),dur:R.duration,dist:R.distance}}catch(e){}return null}
 function initMap(){
   if(MAP||!window.L)return;
@@ -221,7 +228,7 @@ function initMap(){
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(MAP);
   MAP.attributionControl.setPrefix(false);
   L.control.zoom({position:'bottomright'}).addTo(MAP);
-  MAP.on('movestart zoomstart',()=>MAP.getContainer().classList.add('moving'));MAP.on('moveend zoomend',()=>MAP.getContainer().classList.remove('moving'));
+  MAP.on('movestart zoomstart',()=>MAP.getContainer().classList.add('moving'));MAP.on('dragstart',()=>{if(S.follow&&!S.followMoved){S.followMoved=true;drawMap()}});MAP.on('moveend zoomend',()=>MAP.getContainer().classList.remove('moving'));
   MAP.createPane('venues');MAP.getPane('venues').style.zIndex=680;
   LAYER=L.layerGroup().addTo(MAP);
   MAP.on('click',e=>{
@@ -241,6 +248,7 @@ function drawMap(){
     const pin='<svg width="44" height="56" viewBox="0 0 44 56"><path d="M22 54C22 54 3 33 3 20.5A19 19 0 0 1 41 20.5C41 33 22 54 22 54z" fill="'+col+'" stroke="#fff" stroke-width="3"/><circle cx="22" cy="20" r="13" fill="#fff"/>'+(se?se.ico:'<circle cx="22" cy="20" r="6" fill="'+col+'"/>')+'</svg>';
     VM[v.id]=L.marker([v.lat,v.lon],{icon:L.divIcon({className:'',html:'<div class="vp">'+pin+'<span style="background:'+col+'">'+esc(se?se.tag:v.name)+'</span></div>',iconSize:[44,56],iconAnchor:[22,54]}),pane:'venues'}).addTo(LAYER).bindPopup('<b>'+esc(v.name)+'</b>'+(se?'<br>'+esc(se.sub)+'<br>Entraînements '+(se===SEASON.stade?'plutôt l\'été':'plutôt l\'hiver'):'')+navBtns(v.lat,v.lon,'arrivée : '+v.name),{maxWidth:300})}
   for(const[uid,f]of Object.entries(S.fams)){const Lv=liveOf(f);
+    if(Lv&&Lv.st==='go'&&Lv.lat!=null){pts.push([Lv.lat,Lv.lon]);continue}
     if(Lv){const at=Lv.st==='go'&&Lv.lat!=null?[Lv.lat,Lv.lon]:(f.lat!=null?[f.lat,f.lon]:null);if(at){pts.push(at);if(Lv.st==='ready')L.circleMarker(at,{radius:22,color:'#1fb85a',weight:0,fillColor:'#1fb85a',fillOpacity:.3,className:'pulse',interactive:false}).addTo(LAYER);const lm=L.circleMarker(at,{radius:12,color:'#fff',weight:3,fillColor:'#1fb85a',fillOpacity:1,className:Lv.st==='ready'?'pulse':''}).addTo(LAYER);lm.bindTooltip(esc(f.parent||'?')+(Lv.st==='ready'?' · prêt':' · en route'),{permanent:true,direction:'top',offset:[0,-12],className:'ltip'});lm.on('click',()=>{if(!S.placing)showPop(uid)});continue}}
     if(f.lat==null)continue;pts.push([f.lat,f.lon]);const mine=uid===S.uid,r=role[uid];
     const col=r==='drv'?'#14304a':r==='seek'?'#7b4fc9':(!S.sel&&NXO[uid])?'#1fb85a':mine?'#cf4126':'#8796a5';
@@ -255,10 +263,16 @@ function drawMap(){
   else if(S.focusVenue&&VM[S.focusVenue]){const mk=VM[S.focusVenue];MAP.once('moveend',()=>setTimeout(()=>mk.openPopup(),100));MAP.setView(mk.getLatLng(),16);S.focusVenue=null;S.fitted=true}
   else if(S.focus&&fam(S.focus)&&fam(S.focus).lat!=null){const f=fam(S.focus),u=S.focus;MAP.once('moveend',()=>setTimeout(()=>showPop(u),100));MAP.setView([f.lat,f.lon],16);S.focus=null;S.fitted=true}
   else if(!S.fitted&&pts.length){MAP.fitBounds(pts,{padding:[50,50],maxZoom:14});S.fitted=true}
+  drawCars();
+  if(S.follow){const ff=fam(S.follow),Lf=liveOf(ff);if(Lf&&Lf.st==='go'&&Lf.lat!=null){const car={lat:Lf.lat,lon:Lf.lon},m=me()||{},v=venue((S.sessions[Lf.s]||{}).venueId),dest=Lf.r==='a'?v:(m.lat!=null?m:null);
+      if(dest&&dest.lat!=null){const pts2=[car,dest],rk=pts2.map(p=>(+p.lat).toFixed(3)+','+(+p.lon).toFixed(3)).join(';'),RC=ROADS[rk];if(RC&&RC.path)L.polyline(RC.path,{color:'#1fb85a',weight:6,opacity:.85}).addTo(LAYER);else if(!RC){ROADS[rk]={};roadPath(pts2).then(r=>{ROADS[rk]=r||{};if(S.follow&&S.tab==='carte')drawMap()})}S.followEta=RC&&RC.dur?Math.max(1,Math.round(RC.dur/60)):null}
+      if(!S.followMoved)MAP.setView([car.lat,car.lon],Math.max(MAP.getZoom(),14),{animate:true})}}
   const bar=$('mapbar');bar.className=S.placing?'place':'';
   if(S.carOn){bar.className='';bar.innerHTML='<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><span class="pill" style="margin:0 0 4px;background:#F5A300;color:#1b1300">Aperçu · bientôt dans l\'appli</span><br><b>La voiture de Pascal en direct</b>'+(S.carInfo&&S.carInfo.via.length?'<br><span class="small">passe prendre '+esc(S.carInfo.via.join(' et '))+'</span>':'')+'<br><span id="carEta" class="muted">Calcul du trajet…</span></div><button data-act="car-stop" style="flex:none">Fermer</button></div>'}
   else if(S.placing){bar.innerHTML='<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span>'+esc(S.placing==='home'?'Touchez la carte à l\'endroit de votre domicile ou point de rendez-vous.':S.placing.startsWith('fam:')?'Touchez la carte pour placer '+((fam(S.placing.slice(4))||{}).parent||'cette famille')+' (zone approximative, environ 300 m).':'Touchez la carte pour placer : '+venue(S.placing.slice(6)).name)+'</span><button data-act="place-cancel" style="flex:none;min-height:36px;padding:4px 12px;background:#fff;color:#14304a;border:0">Annuler</button></div>'}
   else if(S.sel){const s=S.sessions[S.sel.sid];bar.innerHTML=s?'<b>'+esc(cap(fmtD(S.sel.date)))+' · '+(S.dir==='a'?'aller':'retour')+'</b> · <span style="color:#14304a">●</span> conducteurs <span style="color:#7b4fc9">●</span> cherchent <button class="ghost" data-act="tab" data-v="semaine" style="min-height:32px;padding:4px 10px">‹ Retour au créneau</button>':''}
+  else if(S.follow){const ff=fam(S.follow),Lf=liveOf(ff);const ago=Lf?Math.round((Date.now()-(+Lf.at||0))/1000):0;
+    bar.innerHTML='<div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><div>'+(Lf&&Lf.st==='go'?'<b>🚗 Voiture de '+esc(ff.parent||'?')+' en direct</b><br><span class="muted">'+(Lf.r==='a'?'vers l\'entraînement':'vers chez vous')+(S.followEta?' · arrivée dans ≈ '+S.followEta+' min':'')+' · position il y a '+(ago<60?ago+' s':Math.round(ago/60)+' min')+'</span>'+(ago>120?'<br><span class="zone">Position pas à jour : le téléphone du conducteur est peut-être en veille.</span>':''):'<b>'+esc((ff||{}).parent||'Le conducteur')+' ne partage plus sa position</b><br><span class="muted">Trajet terminé ou pas encore commencé.</span>')+(S.followMoved?'<br><button class="ghost" data-act="follow-recenter" style="min-height:30px;padding:2px 8px;font-size:13px">Recentrer sur la voiture</button>':'')+'</div><button class="ghost" data-act="tab" data-v="'+(S.backTab||'accueil')+'" style="flex:none;min-height:32px;padding:4px 10px">‹ Retour</button></div>'}
   else if(S.route&&S.routeInfo){const I=S.routeInfo,se=S.sessions[I.sid]||{},v=venue(se.venueId),nm=p=>p===I.d.f?'chez '+(I.d.f.parent||'le conducteur'):p===v?v.name:(p.kids||p.parent||'?');const stops=S.route.map(nm);const noHome=I.d.f.lat==null;
     bar.innerHTML='<div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><div><b>Trajet de '+esc(I.d.f.parent||'?')+'</b> · '+esc(fmtD(I.date))+' · '+(I.dir==='a'?'aller '+esc(se.start||''):'retour '+esc(se.end||''))+'<br><span class="muted">'+esc(stops.join(' → '))+'</span>'+(()=>{const R=ROADS[S.route.map(p=>(+p.lat).toFixed(4)+','+(+p.lon).toFixed(4)).join(';')];return R&&R.dur?'<br><b>≈ '+Math.max(1,Math.round(R.dur/60))+' min</b> · '+String(Math.round(R.dist/100)/10).replace('.',',')+' km par la route':''})()+(noHome?'<br><span class="zone">⚠ '+esc(I.d.f.parent||'Ce parent')+' n\'a pas encore placé son point : '+(I.dir==='a'?'départ':'arrivée')+' inconnu'+(I.dir==='a'?'':'e')+(I.d.f.spot?' (indiqué : '+esc(I.d.f.spot)+')':'')+'</span>':'')+(I.d.f.approx&&!noHome?'<br><span class="small">Point du conducteur arrondi à environ 300 m.</span>':'')+'</div><button class="ghost" data-act="tab" data-v="'+(S.backTab||'accueil')+'" style="flex:none;min-height:32px;padding:4px 10px">‹ Retour</button></div>'}
   else if(S.tab==='carte')bar.innerHTML='<button class="ghost" data-act="tab" data-v="'+(S.backTab||'accueil')+'" style="min-height:32px;padding:4px 10px">‹ Retour</button>';
@@ -316,7 +330,7 @@ function vMine(){
   let h='<h2 class="sec-t" style="margin-top:0">Mes trajets · 14 prochains jours</h2>',n=0;
   for(const sl of slotsBetween(st,en))for(const dir of['a','r']){const e=eff(m,sl.date,sl.sid,dir);if(!e)continue;n++;const i=slotInfo(sl.date,sl.sid,dir),v=venue(sl.s.venueId);let body='';
     if(e.k==='offer'){const d=i.drivers.find(d=>d.uid===S.uid);body='Vous conduisez · '+(d.pass.length?'passagers : '+d.pass.map(p=>esc(tname(p.f))).join(', '):'aucun passager')+' · '+Math.max(0,d.free)+' place(s) libre(s)';if(sl.date===todayIso()&&d.pass.length)body+=d.pass.map(p=>'<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:6px"><b>'+esc(tname(p.f))+'</b>'+boardCtl(p,sl.date,sl.sid,dir)+'</div>').join('')}
-    else{const d=i.drivers.find(d=>d.uid===e.w);if(d){const bx=((d.f.board||{})[key(sl.date,sl.sid,dir)]||{})[S.uid];body='<div class="good">'+(bx?'<div style="font-weight:700;margin-bottom:4px">'+boardLine({f:d.f,dir,s:bx.s,t:bx.t})+'</div>':'')+'Avec '+esc(tname(d.f))+' · <span class="tel">'+esc(d.f.phone||'')+'</span>'+(bx?'':'<div class="row" style="gap:8px;margin-top:6px"><span class="small">Confirmé avec le conducteur ?</span>'+waBtn(d.f,confirmMsg(d.f,sl.date,sl.sid,dir,false),'WhatsApp')+'</div>')+'</div>'}
+    else{const d=i.drivers.find(d=>d.uid===e.w);if(d){const bx=((d.f.board||{})[key(sl.date,sl.sid,dir)]||{})[S.uid];body='<div class="good">'+(bx?'<div style="font-weight:700;margin-bottom:4px">'+boardLine({f:d.f,dir,s:bx.s,t:bx.t})+'</div>':'')+'Avec '+esc(tname(d.f))+' · <span class="tel">'+esc(d.f.phone||'')+'</span>'+(bx&&bx.s==='in'?'':followBtn(d.f))+(bx?'':'<div class="row" style="gap:8px;margin-top:6px"><span class="small">Confirmé avec le conducteur ?</span>'+waBtn(d.f,confirmMsg(d.f,sl.date,sl.sid,dir,false),'WhatsApp')+'</div>')+'</div>'}
       else{const alts=i.drivers.filter(d=>d.free>0).sort((a,b)=>km(m,a.f)-km(m,b.f));body='<div class="alert">'+(e.w?'Votre conducteur habituel ne conduit pas ce jour-là.':'Pas encore de conducteur.')+(alts.length?' Disponibles : '+alts.slice(0,3).map(a=>esc(a.f.parent)+' ('+kmTxt(km(m,a.f))+')').join(', '):' Aucun conducteur disponible pour l\'instant.')+'</div>'}}
     h+='<div class="card"><h4>'+cap(fmtD(sl.date))+' · '+(dir==='a'?'aller '+esc(sl.s.start):'retour '+esc(sl.s.end))+' · '+esc(v.name)+'</h4>'+body+'<div class="row" style="margin-top:8px"><button data-act="open" data-d="'+sl.date+'" data-s="'+esc(sl.sid)+'" data-dir="'+dir+'">Ouvrir</button></div></div>'}
   if(!n)h+='<p class="muted">Aucun trajet prévu. Ouvrez un créneau dans l\'onglet Semaine pour proposer ou demander une place.</p>';
@@ -420,7 +434,7 @@ const PRIV=[['Entre parents du groupe','Vos informations ne sont visibles que pa
  ['Votre adresse, comme vous voulez','Une adresse ou un simple point de rendez-vous (une école, un carrefour). Par défaut, votre point sur la carte est arrondi à 300 m environ.'],
  ['Téléphone facultatif','Il sert uniquement aux autres parents pour vous appeler ou vous écrire sur WhatsApp au sujet des trajets.'],
  ['Rien n\'est vendu','Pas de publicité, pas de compte à créer, aucune donnée revendue.'],
- ['Position seulement pendant le trajet','Votre position n\'est partagée que si vous appuyez sur « Je pars », et s\'arrête à l\'arrivée.'],
+ ['Position seulement pendant le trajet','Votre position n\'est partagée que si vous appuyez sur « Je pars » ou « À bord », et s\'arrête à l\'arrivée.'],
  ['Vous gardez la main','Vous modifiez ou supprimez votre fiche quand vous voulez, et tout disparaît.']];
 function privHtml(){return '<div class="priv">'+PRIV.map(([t,p])=>'<div><svg width="22" height="22" viewBox="0 0 24 24" style="flex:none"><circle cx="12" cy="12" r="11" fill="#1f8f5a"/><path d="M7 12.4l3.2 3.1L17 8.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><p><b>'+esc(t)+'</b><br><span class="muted">'+esc(p)+'</span></p></div>').join('')+'</div>'}
 function renderPriv(){
@@ -477,7 +491,8 @@ function boardCtl(p,date,sid,dir){const k=key(date,sid,dir),b=((me()||{}).board|
 function myBoard(){const out=[],today=todayIso();if(!S.uid)return out;
   for(const[u,f]of Object.entries(S.fams))for(const[k,b]of Object.entries(f.board||{})){if(k.slice(0,10)!==today)continue;const x=b&&b[S.uid];if(!x||Date.now()-x.t>5*3600e3)continue;const[,sid,dir]=k.split('_');out.push({f,sid,dir,s:x.s,t:x.t})}
   return out.sort((a,b)=>b.t-a.t)}
-function boardLine(x){const m=me()||{},k=m.kids||'Votre enfant';return x.s==='in'?'🚗 '+esc(k)+' est à bord avec '+esc(x.f.parent||'le conducteur')+' ('+hmOf(x.t)+')':'✅ '+esc(k)+' : arrivée confirmée par '+esc(x.f.parent||'le conducteur')+' à '+hmOf(x.t)+(x.dir==='a'?' (entraînement)':' (retour)')}
+function followBtn(f){const u=Object.keys(S.fams).find(k=>S.fams[k]===f),Lv=liveOf(f);return u&&Lv&&Lv.st==='go'?' <button class="live-btn" data-act="follow" data-v="'+esc(u)+'" style="min-height:32px;padding:2px 10px;font-size:14px"><span class="ldot blink"></span>Suivre la voiture</button>':''}
+function boardLine(x){const m=me()||{},k=m.kids||'Votre enfant';return x.s==='in'?'🚗 '+esc(k)+' est à bord avec '+esc(x.f.parent||'le conducteur')+' ('+hmOf(x.t)+')'+followBtn(x.f):'✅ '+esc(k)+' : arrivée confirmée par '+esc(x.f.parent||'le conducteur')+' à '+hmOf(x.t)+(x.dir==='a'?' (entraînement)':' (retour)')}
 
 /* ---------- confirmer une réservation avec le conducteur ---------- */
 function confirmMsg(df,date,sid,dir,rec){const m=me()||{},se=S.sessions[sid]||{},v=venue(se.venueId);return 'Bonjour '+(df.parent||'')+", j'ai réservé une place pour "+(m.kids||'mon enfant')+' '+(rec?'chaque '+(fmtD(date).split(' ')[0]):fmtD(date))+(dir==='a'?" à l'aller de "+(se.start||''):' au retour de '+(se.end||''))+(v&&v.name?' ('+v.name+')':'')+". C'est bon pour toi ? "+(m.parent||'')}
@@ -504,7 +519,7 @@ const LEGAL={
  confid:['Confidentialité',[
   ['Qui s\'occupe de vos données',EDITEUR.nom+' ('+EDITEUR.forme+'), joignable à '+EDITEUR.email+'.'],
   ['Ce que nous enregistrons',"Le prénom du parent et s'il est papa, maman ou parent. Le ou les prénoms des enfants (jamais de nom de famille). Si vous les donnez : téléphone, email, adresse ou point de rendez-vous, quartier. Votre position sur la carte, arrondie à environ 300 m sauf si vous décochez l'option. Le nombre de places dans votre voiture, les trajets proposés et réservés. Les remarques que vous envoyez."],
-  ['Position du téléphone',"Elle n'est utilisée que si vous appuyez sur « Je pars », pour montrer votre voiture aux parents du trajet. Le suivi s'arrête à l'arrivée et n'est plus affiché au bout de 3 heures. Il n'y a aucun suivi en dehors de ce moment."],
+  ['Position du téléphone',"Elle n'est utilisée que si vous appuyez sur « Je pars » ou « À bord », pour montrer votre voiture aux parents du trajet. Le suivi s'arrête à l'arrivée et n'est plus affiché au bout de 3 heures. Il n'y a aucun suivi en dehors de ce moment."],
   ['Enfant à bord, bien arrivé',"Le conducteur peut indiquer qu'un enfant est monté puis bien arrivé. L'heure est enregistrée avec le trajet et affichée au parent de l'enfant le jour même ; elle est effacée au trajet suivant du conducteur."],
   ['À quoi ça sert',"Uniquement à organiser le covoiturage entre les parents du groupe d'athlétisme : voir qui habite près de qui, proposer et réserver des places, prévenir en cas d'imprévu. Rien d'autre."],
   ['Qui voit quoi',"Seuls les parents qui ont le code du groupe voient les fiches : prénoms, téléphone et email si vous les avez donnés, adresse ou point de rendez-vous, position sur la carte. L'organisateur voit en plus les remarques. Les données ne sont ni vendues, ni prêtées, ni utilisées pour de la publicité."],
@@ -618,7 +633,7 @@ function startWatch(){
   WATCH=navigator.geolocation.watchPosition(p=>{
     const m=me(),L=liveOf(m);if(!L||L.st!=='go'){stopWatch();return}
     const lat=p.coords.latitude,lon=p.coords.longitude,now=Date.now(),moved=lastPos?km(lastPos,{lat,lon})*1000:999;
-    if(now-lastSent<12000&&moved<80)return;lastSent=now;lastPos={lat,lon};
+    if(now-lastSent<8000&&moved<50)return;lastSent=now;lastPos={lat,lon};
     const v=venue(S.sessions[L.s]?.venueId),arrived=L.r==='a'&&v.lat!=null&&km({lat,lon},v)<0.15;
     liveSave(d=>{if(arrived){d.live=null}else{d.live.lat=+lat.toFixed(5);d.live.lon=+lon.toFixed(5);d.live.at=now}});
     if(arrived){stopWatch();note('Arrivé ! Le partage de position est arrêté.')}
@@ -673,7 +688,7 @@ document.addEventListener('click',async e=>{
   const sel=S.sel,sid=sel&&sel.sid,date=sel&&sel.date,dir=S.dir;
   const seats=()=>Math.min(8,Math.max(1,+($('seats')?.value)||3));
   switch(a){
-  case'tab':if(S.carOn)stopCar();if(v==='famille'&&!me()&&!LS.get('covoit-priv'))S.privacy=true;if(v==='famille'&&S.tab!=='famille'){S.draft=null;S.geo=null}if(v!=='carte'&&S.placing)S.placing=null;if(v==='semaine'&&S.tab!=='carte')S.route=null;S.tab=v;window.scrollTo({top:0});break;
+  case'tab':if(S.carOn)stopCar();if(v!=='carte'){S.follow=null;S.followMoved=false}if(v==='famille'&&!me()&&!LS.get('covoit-priv'))S.privacy=true;if(v==='famille'&&S.tab!=='famille'){S.draft=null;S.geo=null}if(v!=='carte'&&S.placing)S.placing=null;if(v==='semaine'&&S.tab!=='carte')S.route=null;S.tab=v;window.scrollTo({top:0});break;
   case'week':S.week+=+v;break;
   case'locate':{const f=fam(v);if(!f||f.lat==null)return note('Cette famille n\'a pas encore placé son point sur la carte.');S.focus=v;S.sel=null;S.route=null;S.backTab=S.tab;S.tab='carte';break}
   case'car':startCar();return;
@@ -717,7 +732,13 @@ document.addEventListener('click',async e=>{
   case'book-once':S.booked={w:v,date,sid,dir,at:Date.now()};return setRide(date,sid,dir,{k:'need',w:v});
   case'book-rec':S.booked={w:v,date,sid,dir,rec:true,at:Date.now()};return setRec(sid,dir,{k:'need',w:v});
   case'booked-close':S.booked=null;break;
-  case'board':{const k=b.dataset.k,st=b.dataset.st,d=myClone(),today=todayIso();d.board=d.board||{};for(const x in d.board)if(x.slice(0,10)<today)delete d.board[x];d.board[k]=d.board[k]||{};if(st)d.board[k][v]={s:st,t:Date.now()};else delete d.board[k][v];return saveMine(d)}
+  case'follow':S.follow=v;S.followMoved=false;S.sel=null;S.route=null;S.focus=null;S.backTab=S.tab==='carte'?(S.backTab||'accueil'):S.tab;S.tab='carte';break;
+  case'follow-recenter':S.followMoved=false;break;
+  case'board':{const k=b.dataset.k,st=b.dataset.st,d=myClone(),today=todayIso();d.board=d.board||{};for(const x in d.board)if(x.slice(0,10)<today)delete d.board[x];d.board[k]=d.board[k]||{};if(st)d.board[k][v]={s:st,t:Date.now()};else delete d.board[k][v];
+    const[bd,bs,br]=k.split('_'),Lm=liveOf(d);let go=false,stop=false;
+    if(st==='in'&&!(Lm&&Lm.st==='go')){d.live={st:'go',d:bd,s:bs,r:br,n:(Lm&&Lm.n)||(+d.seats||3),at:Date.now(),lat:null,lon:null};go=true}
+    if(st==='ok'){const dr=slotInfo(bd,bs,br).drivers.find(x=>x.uid===S.uid),all=dr?dr.pass.every(p=>d.board[k][p.uid]&&d.board[k][p.uid].s==='ok'):true;if(all&&Lm&&Lm.d===bd&&Lm.s===bs&&Lm.r===br){d.live=null;stop=true}}
+    saveMine(d);if(go){lastSent=0;startWatch()}if(stop){stopWatch();note('Tous les enfants sont arrivés : le partage de position est arrêté.')}return}
   case'cancel-once':return setRide(date,sid,dir,{k:'none'});
   case'restore':return setRide(date,sid,dir,{k:'auto'});
   case'stop-rec':return setRec(sid,dir,null);
