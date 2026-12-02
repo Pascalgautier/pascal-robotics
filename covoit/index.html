@@ -157,7 +157,7 @@ const SEASON={stade:{col:'#F5A300',tag:'Stade · été',sub:'près de la gare',i
 const vSeason=v=>SEASON[v.id]||(/stade/i.test(v.name)?SEASON.stade:/palindrome/i.test(v.name)?SEASON.palin:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V0.59',APP_MAJ='2026-12-02',APP_NEE='2026-11-30';
+const APP_VER='V0.60',APP_MAJ='2026-12-02',APP_NEE='2026-11-30';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.textContent=APP_VER+' · mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -719,7 +719,7 @@ document.addEventListener('click',async e=>{
   case'invite':{if(S.mode!=='live')return note('L\'invitation fonctionne dans le vrai groupe, pas dans la démonstration.');const c=normCode(LS.get('covoit-code'));if(!c)return;const m=me()||{};
     const url=location.origin+location.pathname+'#g='+encodeURIComponent(c)+'&by='+encodeURIComponent(S.uid||''),txt="Bonjour, je t'invite sur Covoit' Athlé Laval, l'appli des parents de l'athlé pour s'organiser en covoiturage (stade et Palindrome). Ce lien t'ouvre directement notre groupe, merci de ne pas le transférer."+(m.parent?' '+m.parent:'');
     try{if(navigator.share){await navigator.share({title:"Covoit' Athlé Laval",text:txt,url});return}}catch(err){return}location.href='https://wa.me/?text='+encodeURIComponent(txt+' '+url);return}
-  case'share-link':{const url='https://pascal-robotics.fr/covoit/';try{if(navigator.share){await navigator.share({url});return}}catch(err){return}try{await navigator.clipboard.writeText(url);note('Lien copié : collez-le dans WhatsApp.')}catch(err){note(url)}break}
+  case'share-link':{const url='https://pascal-robotics.fr/athle';try{if(navigator.share){await navigator.share({url});return}}catch(err){return}try{await navigator.clipboard.writeText(url);note('Lien copié : collez-le dans WhatsApp.')}catch(err){note(url)}break}
   case'share':{const url=location.origin+location.pathname,txt="Covoiturage athlé : les parents s'organisent pour emmener les enfants au stade et au Palindrome. Inscris-toi ici :";try{if(navigator.share){await navigator.share({title:"Covoit' Athlé Laval",text:txt,url});return}}catch(err){return}location.href='https://wa.me/?text='+encodeURIComponent(txt+' '+url);return}
   case'intro-never':LS.set('covoit-intro2',$('intro-never').checked?'never':null);return;
   case'go-fam':{const f=fam(v);if(f&&f.lat!=null){S.go={title:'Aller chez '+(f.parent||'')+(f.kids?' ('+f.kids+')':''),stops:[f]}}break}

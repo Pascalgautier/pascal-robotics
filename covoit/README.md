@@ -82,7 +82,7 @@ Accueil (carte + bandeaux Stade/Palindrome + bouton S'inscrire + prochain entra�
 - Vidéo de démo `demo-muet.mp4` (53 s, logo d'ouverture + bulles + musique, sans voix ; voix à ajouter plus tard) : affichée en plein écran au lancement (`renderSplash`, état `S.splash`), en muet à cause des règles des navigateurs, avec boutons « Passer » et « Son ». À la fin ou après « Passer » viennent les fenêtres de présentation (« Bonjour ! »…). Le bouton « ? » relance la vidéo puis la présentation.
 - Annuler une réservation : bouton « Annuler » (`unbookBtn`, action `unbook`, enregistre `{k:'none'}` pour ce trajet) dans Familles, la bulle de carte, l'accueil, Mes trajets et l'encadré « Réservé ✓ ».
 - L'organisateur peut modifier la fiche de n'importe quelle famille (bouton « Modifier la fiche » dans Familles, action `org-edit`, état `S.editUid`) — utile si un parent n'arrive pas à corriger sa fiche (ex. autre téléphone = autre identifiant).
-- Bouton « partager » dans l'en-tête (action `share-link`) : envoie seulement https://pascal-robotics.fr/covoit/ (partage du téléphone, sinon copie). Balises Open Graph pour un aperçu WhatsApp propre.
+- Bouton « partager » dans l'en-tête (action `share-link`) : envoie seulement l'adresse courte https://pascal-robotics.fr/athle (dossier `athle/` à la racine du dépôt, qui redirige vers `/covoit/` en gardant le `#` des invitations) (partage du téléphone, sinon copie). Balises Open Graph pour un aperçu WhatsApp propre.
 - Version en micro police sous le titre (`APP_VER`, `APP_MAJ`, `APP_NEE`).
 - Pastille rouge sur l'onglet Familles (organisateur) : nombre de familles sans macaron bleu.
 - Aperçu « voiture en direct » sur l'accueil : simple simulation de démonstration.
