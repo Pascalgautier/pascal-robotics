@@ -203,8 +203,8 @@ const SEASON={stade:{col:'#F5A300',tag:'Stade · été',sub:'près de la gare',i
 const vSeason=v=>SEASON[v.id]||(/stade/i.test(v.name)?SEASON.stade:/palindrome/i.test(v.name)?SEASON.palin:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V0.67',APP_MAJ='2026-12-02',APP_NEE='2026-11-30';
-{const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.textContent=APP_VER+' · mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
+const APP_VER='V0.68',APP_MAJ='2026-12-03',APP_NEE='2026-11-30';
+{const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.innerHTML='<button data-act="hard-refresh" aria-label="Recharger la dernière version" style="background:none;border:1px solid #ffffff88;color:#fff;border-radius:10px;min-height:0;padding:0 7px;font-size:11px;font-weight:700;margin-right:5px;vertical-align:1px">↻ '+APP_VER+'</button>mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
 /* ---------- dates & helpers ---------- */
@@ -946,6 +946,7 @@ document.addEventListener('click',async e=>{
   case'booked-close':S.booked=null;break;
   case'org-edit':{if(!isAdm())break;const f=fam(v);if(!f)break;S.editUid=v;S.draft=JSON.parse(JSON.stringify(f));S.draft.quartier=S.draft.quartier||'';S.draft.spot=S.draft.spot||'';S.draft.phone=S.draft.phone||'';S.geo=null;S.askPos=false;S.tab='famille';window.scrollTo({top:0});break}
   case'unbook':{const m=me();if(!m)break;const D=b.dataset.d,Sd=b.dataset.s,R=b.dataset.dir,df=fam(v);S.booked=null;setRide(D,Sd,R,{k:'none'});note('Réservation annulée.'+(df?' Pensez à prévenir '+(df.parent||'le conducteur')+'.':''));return}
+  case'hard-refresh':{note('Mise à jour…');try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);return}
   case'follow-demo':startFollowDemo();return;
   case'follow':FL.ph=null;FL.max=null;stat('follow');S.follow=v;S.followMoved=false;S.sel=null;S.route=null;S.focus=null;S.backTab=S.tab==='carte'?(S.backTab||'accueil'):S.tab;S.tab='carte';break;
   case'follow-recenter':S.followMoved=false;break;
