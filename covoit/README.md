@@ -159,3 +159,11 @@ Essayer en local (mode démonstration) : mettre temporairement `firebase: null` 
 
 - Notification par email à chaque inscription (option : service d'envoi gratuit, ou extension Firebase sur l'offre Blaze).
 - Masquer les numéros de téléphone sauf entre parents d'un même trajet (demande une nouvelle structure de données).
+
+## V0.64 — groupes privés, suivi de la voiture pour les enfants, activité
+
+- **Groupes privés** (organisateur, onglet Plus › « Créer un nouveau groupe ») : nom + code ; le groupe reprend les horaires et lieux du groupe courant (`S.api.seedGroup`). Lien d'invitation `#g=CODE`. Liste « Mes groupes » (localStorage `covoit-mygroups`) pour passer d'un groupe à l'autre. Nom du groupe dans `meta/config.name`, affiché sur l'accueil.
+- **Responsables de groupe** : `meta/config.admins` (uid). `isAdm()` = organisateur ou responsable : horaires, lieux, fiches des familles, macaron. Les remarques et l'activité restent réservées à l'organisateur. Nécessite les nouvelles règles `firestore.rules` (fonction `isAdmin(group)`).
+- **Suivi de la voiture** (`followBar`) : grosse carte lisible par un enfant — minutes restantes, distance, barre 🚗 → 🏠, messages « Presque là ! Prépare-toi » (< 1 km) et « Elle est là ! » (< 150 m). Destination : position du téléphone (« 📍 Je suis où ? ») ou domicile de la famille. Alerte « 🔔 M'alerter » : vibration + bip + notification si l'appli est en arrière-plan. Écran maintenu allumé (Wake Lock) pendant le suivi.
+- **Lien de suivi** : le conducteur en route a « 📲 Envoyer le lien pour suivre ma voiture » → `#g=CODE&f=UID` ouvre directement le suivi (sans présentation ni inscription).
+- **Activité** (organisateur) : collection `g/{groupe}/stats` (compteurs sans position : open, go, arrive avec km/min, follow, share, book). Tableau 7 j / 30 j, histogramme 8 semaines, export CSV.
