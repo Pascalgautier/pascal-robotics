@@ -182,7 +182,7 @@ td{padding:6px 6px;border-top:1px solid var(--line)}td.n{text-align:right;white-
 </style>
 </head>
 <body>
-<header><div><h1>Covoit' Athlé Laval</h1><div class="ver" id="ver"></div></div><button id="inst">Installer</button><button id="sharelink" data-act="share-link" aria-label="Partager le lien de l'appli" style="background:none;border:2px solid #fff;color:#fff;border-radius:50%;width:28px;height:28px;min-height:0;padding:0;justify-content:center;flex:none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button><button id="help" data-act="intro-open" aria-label="Revoir la présentation" style="background:none;border:2px solid #fff;color:#fff;border-radius:50%;width:28px;height:28px;min-height:0;padding:0;justify-content:center;font-size:14px;flex:none">?</button><div class="lanes" aria-hidden="true"></div></header>
+<header><div><h1>Covoit' Athlé Laval</h1><div class="ver" id="ver"></div></div><button id="inst">Installer</button><button id="admbtn" data-act="tab" data-v="admin" aria-label="Administration" style="display:none;background:#F5A300;color:#1b1300;border:0;border-radius:14px;min-height:28px;padding:2px 10px;font-weight:800;font-size:13px;flex:none">⚙ Admin</button><button id="sharelink" data-act="share-link" aria-label="Partager le lien de l'appli" style="background:none;border:2px solid #fff;color:#fff;border-radius:50%;width:28px;height:28px;min-height:0;padding:0;justify-content:center;flex:none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button><button id="help" data-act="intro-open" aria-label="Revoir la présentation" style="background:none;border:2px solid #fff;color:#fff;border-radius:50%;width:28px;height:28px;min-height:0;padding:0;justify-content:center;font-size:14px;flex:none">?</button><div class="lanes" aria-hidden="true"></div></header>
 <div class="banner" id="banner"></div>
 <main id="app"></main>
 <div id="mapwrap"><div id="map" aria-label="Carte de Laval"></div><div id="mapbar"></div></div>
@@ -201,7 +201,7 @@ const SEASON={stade:{col:'#F5A300',tag:'Stade · été',sub:'près de la gare',i
 const vSeason=v=>SEASON[v.id]||(/stade/i.test(v.name)?SEASON.stade:/palindrome/i.test(v.name)?SEASON.palin:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V0.64',APP_MAJ='2026-12-02',APP_NEE='2026-11-30';
+const APP_VER='V0.65',APP_MAJ='2026-12-02',APP_NEE='2026-11-30';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.textContent=APP_VER+' · mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -438,8 +438,8 @@ function vPlus(){
   h+='<h2 class="sec-t">Calculer les frais</h2>'+vCalc();
   h+='<h2 class="sec-t">Confidentialité</h2>'+privHtml();
   h+='<h2 class="sec-t">Installer l\'appli</h2>'+installHelp()+'<p><button class="ghost" data-act="intro-open">Revoir la présentation</button></p>';
-  if(S.org)h+='<h2 class="sec-t">Activité de l\'appli</h2>'+vStats();
-  h+='<h2 class="sec-t">'+(S.org||!isAdm()?'Organisateur':'Responsable du groupe')+'</h2>'+vOrga();
+  if(isAdm())h+='<h2 class="sec-t">Administration</h2><button class="pri" data-act="tab" data-v="admin" style="width:100%;justify-content:center">⚙ Ouvrir l\'administration</button>';
+  else h+='<h2 class="sec-t">Organisateur</h2>'+vOrga();
   if(S.mode==='live')h+='<h2 class="sec-t">Groupe</h2><button class="ghost" data-act="leave">Changer de code de groupe</button>';
   if(S.mode==='demo'&&CFG.firebase)h+='<h2 class="sec-t">Démo</h2><button data-act="leave">Quitter la démo</button>';
   return h+legalLinks()}
@@ -461,7 +461,6 @@ function vOrga(){
   for(const v of vs)h+='<div class="card"><label for="vn-'+esc(v.id)+'" style="margin-top:0">Nom</label><input id="vn-'+esc(v.id)+'" data-vname="'+esc(v.id)+'" value="'+esc(v.name)+'"><div class="row" style="margin-top:8px"><button data-act="place-venue" data-v="'+esc(v.id)+'">Placer sur la carte</button>'+(vs.length>1?'<button class="ghost" data-act="venue-del" data-v="'+esc(v.id)+'">Supprimer</button>':'')+'</div></div>';
   h+='<button data-act="venue-add">+ Ajouter un lieu</button>';
   h+='<h3 style="font-size:22px;margin-top:16px">Familles inscrites · '+Object.keys(S.fams).length+'</h3>'+(Object.entries(S.fams).map(([u,f])=>'<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span>'+fname(f)+' · <span class="tel">'+esc(f.phone||'—')+'</span></span>'+(u!==S.uid?'<button class="ghost" data-act="kick" data-v="'+esc(u)+'">Retirer</button>':'')+'</div>').join('')||'<p class="muted">Aucune pour l\'instant.</p>');
-  if(S.org)h+=vGroups();
   if(S.mode==='live'&&S.org)h+='<div class="row" style="margin-top:12px"><button class="ghost" data-act="org-logout">Se déconnecter</button></div>';
   else if(!S.org)h+='<p class="small" style="margin-top:12px">Vous êtes responsable de ce groupe : vous pouvez gérer les horaires, les lieux et les familles.</p>';
   return h}
@@ -472,6 +471,19 @@ function vGroups(){const ad=S.config.admins||[];let h='<h3 style="font-size:22px
   h+='</div>';
   let mine=[];try{mine=JSON.parse(LS.get('covoit-mygroups')||'[]')}catch(e){}const cur=normCode(LS.get('covoit-code'));
   if(mine.length)h+='<h3 style="font-size:22px;margin-top:16px">Mes groupes</h3>'+mine.map(g=>'<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span><b>'+esc(g.name||g.code)+'</b> <span class="muted">· code '+esc(g.code)+'</span></span>'+(g.code===cur?'<span class="pill">ouvert</span>':'<button class="ghost" data-act="grp-open" data-v="'+esc(g.code)+'" style="min-height:32px;padding:2px 10px">Ouvrir</button>')+'</div>').join('');
+  return h}
+function vAdmin(){
+  if(!isAdm())return '<h2>Administration</h2><p class="muted">Réservé à l\'organisateur et aux responsables de groupe.</p>'+vOrga();
+  const gname=S.config.name||'Groupe principal';
+  let h='<h2 style="font-size:30px;margin:4px 0">⚙ Administration</h2><p class="muted" style="margin:0 0 10px">Groupe ouvert : <b>'+esc(gname)+'</b> · vous êtes <b>'+(S.org?'organisateur (tous les groupes)':'responsable de ce groupe')+'</b></p>';
+  h+='<div class="card" style="border-left:5px solid #F5A300"><b>Qui peut faire quoi ?</b><table style="margin-top:6px;font-size:13px;width:100%;table-layout:fixed"><tr><td style="width:52%"></td><td class="n" style="padding:4px 2px">Vous</td><td class="n" style="padding:4px 2px">Resp.<br><span class="small">(Lucie)</span></td><td class="n" style="padding:4px 2px">Parents</td></tr>'+
+   [['Créer des groupes, voir tous les groupes','✅','—','—'],['Voir l\'activité (statistiques)','✅','—','—'],['Lire les remarques des parents','✅','—','—'],['Nommer un responsable','✅','—','—'],['Horaires et lieux de son groupe','✅','✅','—'],['Corriger ou retirer une famille de son groupe','✅','✅','—'],['Proposer / réserver des places, suivre une voiture','✅','✅','✅']]
+   .map(r=>'<tr><td>'+r[0]+'</td><td class="n" style="padding:4px 2px">'+r[1]+'</td><td class="n" style="padding:4px 2px">'+r[2]+'</td><td class="n" style="padding:4px 2px">'+r[3]+'</td></tr>').join('')+'</table><p class="small" style="margin-bottom:0">Un responsable ne voit que son groupe. Vous gardez la main sur tout.</p></div>';
+  if(S.org){
+    h+='<div class="card"><b>Nouveautés (V0.64)</b><ul style="margin:6px 0 0;padding-left:18px;font-size:15px"><li><b>Groupes privés</b> : un groupe par secteur (ex. celui de Lucie), avec sa propre carte et ses familles.</li><li><b>Responsables</b> : vous nommez un parent pour gérer son groupe.</li><li><b>Suivi de la voiture</b> : grand écran « ≈ 4 min », alerte sonore quand elle approche, lien de suivi à envoyer dans WhatsApp.</li><li><b>Activité</b> : statistiques d\'utilisation ci-dessous.</li></ul></div>';
+    h+='<h2 class="sec-t">Activité de l\'appli</h2>'+vStats();
+    h+='<h2 class="sec-t">Groupes et responsables</h2><div class="card" style="background:#fff8e6"><b>Mettre en place le groupe de Lucie :</b><ol style="margin:6px 0 0;padding-left:18px;font-size:15px"><li>Plus bas, « Créer un nouveau groupe » : nom + code (ex. LUCIE53).</li><li>Envoyez-lui le lien par WhatsApp ; elle s\'inscrit avec sa famille.</li><li>Ouvrez ce groupe (« Mes groupes »), puis « Nommer responsable » à côté de Lucie.</li></ol></div>'+vGroups()}
+  h+='<h2 class="sec-t">Horaires, lieux et familles</h2>'+vOrga();
   return h}
 function vStats(){
   if(S.mode!=='live')return '<p class="muted">Les statistiques apparaissent dans le vrai groupe.</p>';
@@ -843,6 +855,7 @@ function render(){
   if(S.follow&&S.tab==='carte'){if(!FL.lock&&navigator.wakeLock&&document.visibilityState==='visible'){FL.lock=1;navigator.wakeLock.request('screen').then(l=>{FL.lock=l;l.addEventListener&&l.addEventListener('release',()=>{FL.lock=null})}).catch(()=>{FL.lock=null})}}else if(FL.lock){try{FL.lock.release&&FL.lock.release()}catch(e){}FL.lock=null}
   {const Lm=S.mode==='live'&&liveOf(me());if(Lm&&Lm.st==='go'&&WATCH==null)startWatch();if(Lm){const d=slotInfo(Lm.d,Lm.s,Lm.r).drivers.find(d=>d.uid===S.uid),c=d?d.pass.length:0;if(S.lastPass!=null&&c>S.lastPass){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}S.note='Nouvelle réservation ! Regardez vos passagers sur l\'accueil.'}S.lastPass=c}else S.lastPass=null}
   renderSplash();
+  {const ab=$('admbtn');if(ab){ab.style.display=isAdm()?'':'none';ab.style.outline=S.tab==='admin'?'2px solid #fff':''}}
   const gate=S.mode==='gate'||S.mode==='init';
   $('nav').style.display=gate?'none':'';
   $('nav').innerHTML=TABS.map(([k,l])=>'<button class="'+(S.tab===k?'on':'')+'" data-act="tab" data-v="'+k+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ICONS[k]+'</svg>'+l+(k==='familles'&&S.org&&S.mode==='live'&&unval()?'<span class="nbadge">'+unval()+'</span>':'')+'</button>').join('');
@@ -857,7 +870,7 @@ function render(){
   if(onMap)window.scrollTo(0,0);
   if(onMap||home){document.documentElement.style.setProperty('--hh',(document.querySelector('header').offsetHeight+$('banner').offsetHeight)+'px');initMap();setTimeout(()=>{MAP&&MAP.invalidateSize();drawMap()},0)}
   if(onMap){renderIntro();renderGo();renderPriv();renderBooked();return}
-  $('app').innerHTML=({accueil:vHome,familles:vFams,semaine:vWeek,mine:vMine,famille:vFamily,remarques:vNotes,plus:vPlus,legal:vLegal}[S.tab]||vHome)();
+  $('app').innerHTML=({accueil:vHome,familles:vFams,semaine:vWeek,mine:vMine,famille:vFamily,remarques:vNotes,plus:vPlus,admin:vAdmin,legal:vLegal}[S.tab]||vHome)();
   renderIntro();renderGo();renderPriv();renderBooked();
   $('inst').style.display=DEFER?'inline-flex':'none'
 }
@@ -1033,7 +1046,7 @@ async function startLive(code){window.__fbStarted=1;
     const subscribe=()=>{unsub.forEach(u=>u());unsub=[
       F.onSnapshot(F.doc(db,...base,'meta','config'),s=>{const c=s.exists()?s.data():null;S.config=c&&Array.isArray(c.venues)&&c.venues.length?{venues:c.venues.map(v=>({id:String(v.id),name:String(v.name||'Lieu').slice(0,60),lat:typeof v.lat==='number'?v.lat:null,lon:typeof v.lon==='number'?v.lon:null}))}:{venues:DEF_VENUES.map(v=>({...v}))};S.config.name=c&&typeof c.name==='string'?c.name.slice(0,40):'';S.config.admins=c&&Array.isArray(c.admins)?c.admins.filter(x=>typeof x==='string').slice(0,10):[];render()},err),
       F.onSnapshot(F.collection(db,...base,'sessions'),qs=>{const o={};qs.forEach(d=>o[d.id]=asSes(d.data()));S.sessions=o;render()},err),
-      ...(S.org?[F.onSnapshot(F.query(F.collection(db,...base,'stats'),F.where('at','>=',Date.now()-120*86400000)),qs=>{const o=[];qs.forEach(d=>{const x=d.data();o.push({t:String(x.t||''),at:+x.at||0,u:String(x.u||''),km:+x.km||0,min:+x.min||0})});S.stats=o;if(S.tab==='plus')render()},()=>{S.stats=null})]:[]),
+      ...(S.org?[F.onSnapshot(F.query(F.collection(db,...base,'stats'),F.where('at','>=',Date.now()-120*86400000)),qs=>{const o=[];qs.forEach(d=>{const x=d.data();o.push({t:String(x.t||''),at:+x.at||0,u:String(x.u||''),km:+x.km||0,min:+x.min||0})});S.stats=o;if(S.tab==='admin')render()},()=>{S.stats=null})]:[]),
       ...(S.org?[F.onSnapshot(F.collection(db,...base,'feedback'),qs=>{const o=[];qs.forEach(d=>{const x=d.data();o.push({id:d.id,text:String(x.text||''),who:String(x.who||''),kind:String(x.kind||''),at:+x.at||0})});S.notes=o.sort((a,b)=>b.at-a.at);render()},err)]:[]),
       F.onSnapshot(F.collection(db,...base,'families'),qs=>{const o={};qs.forEach(d=>o[d.id]=asFam(d.data()));S.fams=o;
         if(!S.openLogged){S.openLogged=1;const k=todayIso()+':'+S.gk;if(LS.get('covoit-open')!==k){LS.set('covoit-open',k);stat('open')}}
