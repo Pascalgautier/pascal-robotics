@@ -227,7 +227,7 @@ const SEASON={stade:{col:'#F5A300',tag:'Stade · été',sub:'près de la gare',i
 const vSeason=v=>SEASON[v.id]||(/stade/i.test(v.name)?SEASON.stade:/palindrome/i.test(v.name)?SEASON.palin:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V0.77',APP_MAJ='2026-12-03',APP_NEE='2026-11-30';
+const APP_VER='V0.78',APP_MAJ='2026-12-03',APP_NEE='2026-11-30';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.innerHTML='<button data-act="hard-refresh" aria-label="Recharger la dernière version" style="background:none;border:1px solid #ffffff88;color:#fff;border-radius:10px;min-height:0;padding:0 7px;font-size:11px;font-weight:700;margin-right:5px;vertical-align:1px">↻ '+APP_VER+'</button>mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -459,7 +459,7 @@ function renderKid(){document.body.classList.add('kidmode');let el=$('kid');if(!
   const callF=fu&&u!=='__demo'&&fu.phone?fu:k&&k.phone?k:null;
   h+='<div class="k-grid"><button class="k-btn k-ready" data-act="kid-ready">✋<span>Je suis prêt'+(nm&&/ et /.test(nm)?'s':'')+' !</span></button>'+
     (callF?'<a class="k-btn k-call" href="tel:'+esc(callF.phone.replace(/[^\d+]/g,''))+'">📞<span>Appeler '+esc(callF.parent||'')+'</span></a>':'<button class="k-btn k-call" data-act="kid-nocall">📞<span>Appeler</span></button>')+
-    '<button class="k-btn" data-act="kid-anim">🎬<span>L\'animation</span></button><button class="k-btn" data-act="kid-demo">🧪<span>Essayer une voiture</span></button></div>';
+    '<button class="k-btn" data-act="kid-demo" style="grid-column:1/-1;min-height:96px">🚗<span>Essayer une voiture</span></button></div>';
   $('kpanel').innerHTML=h;
   if(!S.kidHello){S.kidHello=1;showArriveAnim(nm?'Salut '+nm+' ! 👋':'Salut ! 👋','Ici, tu vois la voiture arriver.')}}
 function leaveKid(){LS.set('covoit-kid','');S.kid=null;S.kidHello=0;S.kidExit=0;S.kR=null;stopFollowDemo();K3.stop();document.body.classList.remove('kidmode');const el=$('kid');el&&el.remove();S.follow=null;S.tab='accueil'}
@@ -1081,7 +1081,7 @@ document.addEventListener('click',async e=>{
   case'hard-refresh':{note('Mise à jour…');try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);return}
   case'kid-exit':if(v!=='1'&&!S.kidExit){S.kidExit=1;setTimeout(()=>{S.kidExit=0;if(S.kid)render()},3000);break}leaveKid();break;
   case'kid-anim':{const nm=kidNames(fam(S.kid));showArriveAnim(nm?'Salut '+nm+' ! 👋':'Salut ! 👋','Ici, tu vois la voiture arriver.');return}
-  case'kid-demo':startFollowDemo({kid:1});return;
+  case'kid-demo':{const nm=kidNames(fam(S.kid));const a=$('arrAnim');a&&a.remove();showArriveAnim('C\'est parti'+(nm?' '+nm:'')+' ! 🚗','La voiture arrive…');setTimeout(()=>{if(S.kid)startFollowDemo({kid:1})},3000);return}
   case'kid-nocall':note('Pas de numéro de téléphone enregistré.');break;
   case'kid-ready':{const u=kidTarget();if(!u){note('Aucune voiture en route pour l\'instant.');break}if(u==='__demo'){note('C\'est noté ! (voiture de démonstration)');break}if(Date.now()-(S.lastPing||0)<60000){note('C\'est déjà envoyé 👍');break}S.lastPing=Date.now();try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
     if(S.mode==='live'&&S.api&&S.api.ping){S.api.ping({to:u,f:S.kid,at:Date.now()}).then(()=>note('C\'est envoyé ! '+((fam(u)||{}).parent||'Le conducteur')+' sait que tu es prêt.')).catch(()=>note('Pas envoyé : appelle plutôt avec le bouton 📞.'))}else note('C\'est envoyé ! (démonstration)');break}
