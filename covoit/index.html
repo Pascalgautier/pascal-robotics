@@ -47,6 +47,20 @@ header>*{position:relative}
 #mapwrap.half{position:absolute;bottom:auto;height:44vh}
 body.home #app{padding-top:calc(44vh + 16px)}
 .steps{counter-reset:s;list-style:none;padding:0;margin:10px 0}.steps li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;padding:8px 0}.steps li::before{content:counter(s);width:34px;height:34px;border-radius:50%;background:var(--track);color:#fff;display:grid;place-items:center;font:700 18px 'Barlow Condensed'}
+body.kidmode header,body.kidmode #banner,body.kidmode #app,body.kidmode #mapwrap,body.kidmode #nav{display:none!important}
+#kid{position:fixed;inset:0;z-index:3000;background:#14304a;display:flex;flex-direction:column;overflow:auto;-webkit-overflow-scrolling:touch}
+#k3d{display:none;height:44vh;min-height:230px;flex:none;position:relative}#kid.has3d #k3d{display:block}#k3d canvas{display:block}
+#kpanel{padding:12px 14px 24px;display:flex;flex-direction:column;gap:12px;color:#fff}
+.k-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font:800 32px/1.05 "Barlow Condensed",sans-serif}
+.k-par{background:none;border:1px solid #ffffff66;color:#fff;font-size:13px;min-height:30px;padding:2px 10px;border-radius:14px;flex:none}
+.k-card{background:#fff;color:#14304a;border-radius:20px;padding:14px}.k-card .fk-top{font-size:18px}
+.k-idle{text-align:center;font-size:18px;line-height:1.35}.k-emoji{font-size:56px;line-height:1.1}
+.k-note{background:#1fb85a;color:#fff;border-radius:14px;padding:10px 12px;font-weight:700;font-size:17px;text-align:center}
+.k-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.k-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:112px;border-radius:24px;border:0;background:#1d4466;color:#fff;font-size:44px;text-decoration:none;box-shadow:0 5px 0 #0b1e2f;padding:8px}
+.k-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #0b1e2f}.k-btn span{font:800 21px/1.1 "Barlow Condensed",sans-serif;text-align:center}
+.k-ready{background:#1fb85a;box-shadow:0 5px 0 #137a3b}.k-call{background:#F5A300;color:#1b1300;box-shadow:0 5px 0 #a56d00}
+.k-3dhint{position:absolute;left:10px;top:10px;background:#00000055;color:#fff;font-size:12px;padding:3px 8px;border-radius:10px;pointer-events:none}
 #arrAnim{position:fixed;inset:0;z-index:3900;background:#14304a;transition:opacity .4s;cursor:pointer}#arrAnim #anim{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
 .arr-t{position:absolute;left:0;right:0;top:9%;text-align:center;color:#fff;font:800 40px/1.1 "Barlow Condensed",sans-serif;z-index:2}.arr-t span{font-size:26px;color:#F5A300}
 #splash{position:fixed;inset:0;z-index:4000;background:#14304a;display:flex;align-items:center;justify-content:center}
@@ -203,7 +217,7 @@ const SEASON={stade:{col:'#F5A300',tag:'Stade · été',sub:'près de la gare',i
 const vSeason=v=>SEASON[v.id]||(/stade/i.test(v.name)?SEASON.stade:/palindrome/i.test(v.name)?SEASON.palin:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V0.70',APP_MAJ='2026-12-03',APP_NEE='2026-11-30';
+const APP_VER='V0.71',APP_MAJ='2026-12-03',APP_NEE='2026-11-30';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.innerHTML='<button data-act="hard-refresh" aria-label="Recharger la dernière version" style="background:none;border:1px solid #ffffff88;color:#fff;border-radius:10px;min-height:0;padding:0 7px;font-size:11px;font-weight:700;margin-right:5px;vertical-align:1px">↻ '+APP_VER+'</button>mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -336,24 +350,95 @@ function drawMap(){
   else bar.innerHTML='';
 }
 let FL={ph:null,max:null,snd:false,ac:null,lock:null};
-function followDest(Lf){if(S.myPos)return{p:S.myPos,lbl:'toi'};const m=me();if(m&&m.lat!=null&&m!==fam(S.follow))return{p:m,lbl:'chez toi'};if(Lf.r==='a'){const v=venue((S.sessions[Lf.s]||{}).venueId);if(v&&v.lat!=null)return{p:v,lbl:v.name}}return null}
+function kidDest(Lf){if(S.myPos)return{p:S.myPos,lbl:'toi'};const vn=Lf&&venue((S.sessions[Lf.s]||{}).venueId);if(Lf&&Lf.r==='r'&&vn&&vn.lat!=null)return{p:vn,lbl:vn.name};const k=fam(S.kid);if(k&&k.lat!=null)return{p:k,lbl:'chez toi'};const v=vn&&vn.lat!=null?vn:(S.config.venues||[]).find(v=>v.lat!=null);return v?{p:v,lbl:v.name}:null}
+function followDest(Lf){if(S.kid)return kidDest(Lf);if(S.myPos)return{p:S.myPos,lbl:'toi'};const m=me();if(m&&m.lat!=null&&m!==fam(S.follow))return{p:m,lbl:'chez toi'};if(Lf.r==='a'){const v=venue((S.sessions[Lf.s]||{}).venueId);if(v&&v.lat!=null)return{p:v,lbl:v.name}}return null}
 function beep(){try{const ac=FL.ac;if(!ac)return;const t=ac.currentTime;[0,.22,.44].forEach((d,k)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=k===2?1175:880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.35,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.18);o.start(t+d);o.stop(t+d+.2)})}catch(e){}}
-function showArriveAnim(){if(document.getElementById('arrAnim'))return;const el=document.createElement('div');el.id='arrAnim';el.innerHTML='<div id="anim" aria-hidden="true">'+ANIM_SVG+'</div><div class="arr-t">🎉 La voiture est là !<br><span>Prends ton sac, on y va !</span></div>';el.onclick=()=>el.remove();document.body.appendChild(el);setTimeout(()=>{el.style.opacity=0;setTimeout(()=>el.remove(),420)},3800)}
+function showArriveAnim(t1,t2){if(document.getElementById('arrAnim'))return;const el=document.createElement('div');el.id='arrAnim';el.innerHTML='<div id="anim" aria-hidden="true">'+ANIM_SVG+'</div><div class="arr-t">'+esc(t1||'🎉 La voiture est là !')+'<br><span>'+esc(t2==null?'Prends ton sac, on y va !':t2)+'</span></div>';el.onclick=()=>el.remove();document.body.appendChild(el);setTimeout(()=>{el.style.opacity=0;setTimeout(()=>el.remove(),420)},3800)}
 let DEMO_T=null;
+/* ---------- mode enfant : vue 3D (three.js, chargé seulement ici) ---------- */
+const K3={T:null,on:false,loading:false,fail:false,
+  async init(el){if(this.on||this.loading||this.fail)return;this.loading=true;
+    try{this.T=this.T||await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}catch(e){this.loading=false;this.fail=true;render();return}
+    const T=this.T,W=el.clientWidth||360,H=el.clientHeight||300;let r;try{r=new T.WebGLRenderer({antialias:true})}catch(e){this.loading=false;this.fail=true;render();return}
+    r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));r.setSize(W,H);r.setClearColor(0x14304a);el.querySelectorAll('canvas').forEach(c=>c.remove());el.appendChild(r.domElement);
+    const sc=new T.Scene();sc.fog=new T.Fog(0x14304a,70,190);const cam=new T.PerspectiveCamera(52,W/H,0.1,600);
+    sc.add(new T.HemisphereLight(0xffffff,0x2a5a86,1.25));const sun=new T.DirectionalLight(0xffffff,1.1);sun.position.set(30,60,20);sc.add(sun);
+    const ground=new T.Mesh(new T.PlaneGeometry(3000,3000),new T.MeshLambertMaterial({color:0x2a5a86}));ground.rotation.x=-Math.PI/2;sc.add(ground);
+    Object.assign(this,{r,sc,cam,el,world:new T.Group(),on:true,loading:false,s:0,sT:0,first:null,camInit:0});sc.add(this.world);this.car=this.mkCar();sc.add(this.car);
+    for(let i=0;i<40;i++){const st=new T.Mesh(new T.OctahedronGeometry(0.5),new T.MeshBasicMaterial({color:[0xffffff,0xf2b13e,0x7fd18b][i%3]}));st.position.set((Math.random()-.5)*300,25+Math.random()*25,(Math.random()-.5)*300);sc.add(st)}
+    const loop=()=>{if(!this.on)return;try{this.frame()}catch(e){}this.raf=requestAnimationFrame(loop)};loop();
+    try{this.ro=new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;if(w&&h&&this.r){this.r.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}});this.ro.observe(el)}catch(e){}
+    if(this.pending){const a=this.pending;this.pending=null;this.setPath(...a)}if(this.pc){this.setCar(...this.pc)}},
+  stop(){this.on=false;cancelAnimationFrame(this.raf);try{this.ro&&this.ro.disconnect();this.r&&this.r.dispose();this.r&&this.r.domElement.remove()}catch(e){}this.r=null;this.key=null;this.P=null},
+  ol(m){const T=this.T;m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry,30),new T.LineBasicMaterial({color:0x1b1b1b})));return m},
+  box(w,h,d,c){const T=this.T;return this.ol(new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshToonMaterial({color:c})))},
+  mkCar(){const T=this.T,g=new T.Group(),b=new T.Group(),gl=new T.MeshToonMaterial({color:0xbfe4ff});
+    const body=this.box(4.2,1.1,2,0xcf4126);body.position.y=1.05;b.add(body);const cab=this.box(2.4,0.95,1.8,0xcf4126);cab.position.set(-0.25,2.05,0);b.add(cab);
+    for(const z of[0.91,-0.91]){const w=new T.Mesh(new T.BoxGeometry(2.05,0.68,0.03),gl);w.position.set(-0.25,2.05,z);b.add(w)}
+    const ws=new T.Mesh(new T.BoxGeometry(0.03,0.68,1.55),gl);ws.position.set(0.96,2.05,0);b.add(ws);
+    const hl=new T.MeshBasicMaterial({color:0xffe08a});for(const z of[0.62,-0.62]){const h=new T.Mesh(new T.BoxGeometry(0.1,0.3,0.42),hl);h.position.set(2.12,1.15,z);b.add(h)}
+    const kid=new T.Mesh(new T.SphereGeometry(0.42,14,10),new T.MeshToonMaterial({color:0xc98b62}));kid.position.set(-0.9,2.15,0.35);b.add(kid);const cap=new T.Mesh(new T.SphereGeometry(0.44,14,8,0,Math.PI*2,0,Math.PI/2),new T.MeshToonMaterial({color:0x3a7bd5}));cap.position.set(-0.9,2.25,0.35);b.add(cap);
+    const ad=new T.Mesh(new T.SphereGeometry(0.46,14,10),new T.MeshToonMaterial({color:0xf3c9bb}));ad.position.set(0.25,2.15,-0.35);b.add(ad);const hair=new T.Mesh(new T.SphereGeometry(0.5,14,8,0,Math.PI*2,0,Math.PI/2),new T.MeshToonMaterial({color:0xe2734f}));hair.position.set(0.2,2.25,-0.35);b.add(hair);
+    this.wheels=[];const wg=new T.CylinderGeometry(0.55,0.55,0.45,18);wg.rotateX(Math.PI/2);for(const[x,z]of[[1.35,1],[1.35,-1],[-1.35,1],[-1.35,-1]]){const w=this.ol(new T.Mesh(wg,new T.MeshToonMaterial({color:0x2a2f3a})));w.position.set(x,0.55,z);b.add(w);this.wheels.push(w)}
+    g.add(b);this.carBody=b;return g},
+  house(c,rc){const T=this.T,g=new T.Group(),h=this.box(3,2.4,3,c);h.position.y=1.2;g.add(h);const rf=this.ol(new T.Mesh(new T.ConeGeometry(2.55,1.6,4),new T.MeshToonMaterial({color:rc})));rf.position.y=3.2;rf.rotation.y=Math.PI/4;g.add(rf);const wn=new T.Mesh(new T.PlaneGeometry(0.75,0.75),new T.MeshBasicMaterial({color:0xffe08a}));wn.position.set(0,1.45,1.52);g.add(wn);const wn2=wn.clone();wn2.position.set(0,1.45,-1.52);g.add(wn2);return g},
+  tree(){const T=this.T,g=new T.Group(),t=this.ol(new T.Mesh(new T.CylinderGeometry(0.2,0.26,1,6),new T.MeshToonMaterial({color:0x7a5236})));t.position.y=0.5;g.add(t);const c=this.ol(new T.Mesh(new T.ConeGeometry(1.15,2.5,7),new T.MeshToonMaterial({color:0x6dbf9b})));c.position.y=2;g.add(c);return g},
+  label(txt){const T=this.T,c=document.createElement('canvas');c.width=320;c.height=110;const x=c.getContext('2d');x.font='800 50px sans-serif';const w=Math.min(300,x.measureText(txt).width+50);x.fillStyle='#F5A300';x.strokeStyle='#1b1b1b';x.lineWidth=6;x.beginPath();x.moveTo(160-w/2+24,8);x.arcTo(160+w/2,8,160+w/2,86,24);x.arcTo(160+w/2,86,160-w/2,86,24);x.arcTo(160-w/2,86,160-w/2,8,24);x.arcTo(160-w/2,8,160+w/2,8,24);x.closePath();x.fill();x.stroke();x.fillStyle='#1b1300';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,160,49);
+    const m=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));m.scale.set(8,2.75,1);m.renderOrder=9;return m},
+  proj(p){return[(p.lon-this.o.lon)*Math.cos(this.o.lat*Math.PI/180)*111320/8,-(p.lat-this.o.lat)*110540/8]},
+  setPath(path,dest,lbl){if(!this.on){this.pending=[path,dest,lbl];return}const k=path.length+':'+path[0]+':'+path[path.length-1]+':'+lbl;if(k===this.key)return;this.key=k;const T=this.T;
+    while(this.world.children.length)this.world.remove(this.world.children[0]);this.o={lat:+dest.lat,lon:+dest.lon};
+    const P=path.map(q=>{const[x,z]=this.proj({lat:q[0],lon:q[1]});return new T.Vector3(x,0,z)}),Q=[P[0]];for(const p of P)if(p.distanceTo(Q[Q.length-1])>0.8)Q.push(p);if(Q.length<2)Q.push(P[P.length-1].clone().add(new T.Vector3(0.5,0,0)));
+    this.P=Q;this.C=[0];for(let i=1;i<Q.length;i++)this.C.push(this.C[i-1]+Q[i].distanceTo(Q[i-1]));const L=this.C[this.C.length-1];
+    const v=[],ix=[],w=1.9;for(let i=0;i<Q.length;i++){const a=Q[Math.max(0,i-1)],b=Q[Math.min(Q.length-1,i+1)],d=new T.Vector3().subVectors(b,a).normalize(),n=new T.Vector3(-d.z,0,d.x);v.push(Q[i].x+n.x*w,0.05,Q[i].z+n.z*w,Q[i].x-n.x*w,0.05,Q[i].z-n.z*w);if(i){const j=i*2;ix.push(j-2,j-1,j,j-1,j+1,j)}}
+    const rg=new T.BufferGeometry();rg.setAttribute('position',new T.Float32BufferAttribute(v,3));rg.setIndex(ix);this.world.add(new T.Mesh(rg,new T.MeshBasicMaterial({color:0x0f2537,side:T.DoubleSide})));
+    const dm=new T.MeshBasicMaterial({color:0xe9eef3}),dg=new T.BoxGeometry(1.1,0.03,0.2);for(let d=1;d<L;d+=3){const[p,a]=this.at(d),m=new T.Mesh(dg,dm);m.position.set(p.x,0.09,p.z);m.rotation.y=a;this.world.add(m)}
+    let sd=11;const rnd=()=>(sd=(sd*9301+49297)%233280)/233280,cols=[0xf3c9bb,0xe9eef3,0xc8de8a,0xf2b13e,0x9fc9e6],roofs=[0x3a7bd5,0x2d4f73,0xec6a4c];
+    for(let d=7;d<L-8;d+=3.5+rnd()*5){const[p,a]=this.at(d),sd2=rnd()<.5?1:-1,off=4.2+rnd()*6,nx=-Math.sin(a)*sd2*off,nz=-Math.cos(a)*sd2*off,m=rnd()<.42?this.house(cols[(rnd()*5)|0],roofs[(rnd()*3)|0]):this.tree();m.position.set(p.x+nx,0,p.z+nz);m.rotation.y=rnd()*6;m.scale.setScalar(.8+rnd()*.5);this.world.add(m)}
+    const end=Q[Q.length-1],[,ea]=this.at(L-0.2),hm=this.house(0xF5A300,0xcf4126);hm.scale.setScalar(1.6);hm.position.set(end.x-Math.sin(ea)*6,0,end.z-Math.cos(ea)*6);this.world.add(hm);
+    const lb=this.label(lbl||'Toi');lb.position.set(hm.position.x,9,hm.position.z);this.world.add(lb);this.lbl=lb;this.first=null},
+  at(d){const T=this.T,C=this.C,P=this.P;let i=1;while(i<C.length-1&&C[i]<d)i++;const a=C[i-1],b=C[i],u=b>a?Math.max(0,Math.min(1,(d-a)/(b-a))):0,dv=new T.Vector3().subVectors(P[i],P[i-1]);return[new T.Vector3().lerpVectors(P[i-1],P[i],u),Math.atan2(-dv.z,dv.x)]},
+  setCar(lat,lon){this.pc=[lat,lon];if(!this.P||!this.o)return;const T=this.T,[x,z]=this.proj({lat,lon}),q=new T.Vector3(x,0,z);let best=1e9,bs=0;for(let i=1;i<this.P.length;i++){const a=this.P[i-1],ab=new T.Vector3().subVectors(this.P[i],a),t=Math.max(0,Math.min(1,new T.Vector3().subVectors(q,a).dot(ab)/(ab.lengthSq()||1))),d=a.clone().addScaledVector(ab,t).distanceTo(q);if(d<best){best=d;bs=this.C[i-1]+t*ab.length()}}this.sT=bs;this.off=best;if(this.first==null){this.first=1;this.s=bs}},
+  frame(){const T=this.T,now=performance.now(),dt=Math.min(.1,(now-(this.lt||now))/1000);this.lt=now;if(!this.P){this.cam.position.set(0,30,40);this.cam.lookAt(0,0,0);this.r.render(this.sc,this.cam);return}
+    const diff=this.sT-this.s;this.s+=diff*Math.min(1,dt*0.9);const mv=Math.abs(diff)>0.05,[p,a]=this.at(this.s);this.car.position.copy(p);let da=a-this.car.rotation.y;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;this.car.rotation.y+=da*Math.min(1,dt*6);
+    if(mv)for(const w of this.wheels)w.rotation.z-=dt*9;this.carBody.position.y=mv?Math.abs(Math.sin(now/90))*0.07:0;
+    const y=this.car.rotation.y,bk=new T.Vector3(-Math.cos(y),0,Math.sin(y)),want=p.clone().addScaledVector(bk,14).add(new T.Vector3(bk.z*5,10,-bk.x*5));if(!this.camInit){this.cam.position.copy(want);this.camInit=1}else this.cam.position.lerp(want,Math.min(1,dt*2));this.cam.lookAt(p.x,1.5,p.z);
+    if(this.lbl)this.lbl.position.y=9+Math.sin(now/300)*0.5;this.r.render(this.sc,this.cam)}};
+function kidTarget(){if(S.demoCar)return'__demo';const k=fam(S.kid);let best=null;for(const[u,f]of Object.entries(S.fams)){const L=liveOf(f);if(!L)continue;let ok=u===S.kid;if(!ok&&k){const b=eff(k,L.d,L.s,L.r);ok=!!(b&&b.k==='need'&&b.w===u)}if(ok&&(!best||L.st==='go'))best=u}return best}
+const kidNames=f=>String((f||{}).kids||'').split(/\s*,\s*/).filter(Boolean).join(' et ');
+function renderKid(){document.body.classList.add('kidmode');let el=$('kid');if(!el){el=document.createElement('div');el.id='kid';el.innerHTML='<div id="k3d"><span class="k-3dhint">Vue 3D</span></div><div id="kpanel"></div>';document.body.appendChild(el)}
+  const k=fam(S.kid),nm=kidNames(k),u=kidTarget(),fu=u&&fam(u),Lf=fu&&liveOf(fu),go=!!(Lf&&Lf.st==='go'&&Lf.lat!=null);S.kidGo=go;
+  el.classList.toggle('has3d',go&&!K3.fail);
+  if(go&&!K3.fail){K3.init($('k3d'));const D=kidDest(Lf);if(D){const dk=(+D.p.lat).toFixed(4)+','+(+D.p.lon).toFixed(4)+'|'+u;
+      if(!S.kR||S.kR.dk!==dk||(K3.off>30&&!S.kR.busy&&Date.now()-S.kR.t>15000)){const st={lat:Lf.lat,lon:Lf.lon};S.kR={dk,path:[[st.lat,st.lon],[+D.p.lat,+D.p.lon]],t:Date.now(),busy:1};roadPath([st,D.p]).then(r=>{if(S.kR&&S.kR.dk===dk){if(r&&r.path&&r.path.length>1)S.kR.path=r.path;S.kR.busy=0;K3.key=null;if(S.kid)render()}})}
+      K3.setPath(S.kR.path,D.p,D.lbl==='chez toi'?'Maison':D.lbl==='toi'?'Toi':'Entraînement');K3.setCar(Lf.lat,Lf.lon)}}
+  else if(K3.on)K3.stop();
+  let h='<div class="k-top"><span>'+(nm?'Salut '+esc(nm)+' !':'Salut !')+'</span><button class="k-par" data-act="kid-exit">'+(S.kidExit?'Appuie encore pour quitter':'👤 Parent')+'</button></div>';
+  if(S.note)h+='<div class="k-note">'+esc(S.note)+'</div>';
+  if(go)h+='<div class="k-card">'+followBar(u,true)+'</div>';
+  else if(Lf)h+='<div class="k-card k-idle"><div class="k-emoji">🚗</div><b style="font-size:22px">'+esc(fu.parent||'La voiture')+' va bientôt partir</b><br>La voiture apparaîtra en 3D dès le départ.</div>';
+  else h+='<div class="k-card k-idle"><div class="k-emoji">😴🚗</div><b style="font-size:22px">Pas de voiture en route</b><br>Laisse l\'appli ouverte : tu verras la voiture dès qu\'elle part.</div>';
+  const callF=fu&&u!=='__demo'&&fu.phone?fu:k&&k.phone?k:null;
+  h+='<div class="k-grid"><button class="k-btn k-ready" data-act="kid-ready">✋<span>Je suis prêt'+(nm&&/ et /.test(nm)?'s':'')+' !</span></button>'+
+    (callF?'<a class="k-btn k-call" href="tel:'+esc(callF.phone.replace(/[^\d+]/g,''))+'">📞<span>Appeler '+esc(callF.parent||'')+'</span></a>':'<button class="k-btn k-call" data-act="kid-nocall">📞<span>Appeler</span></button>')+
+    '<button class="k-btn" data-act="kid-anim">🎬<span>L\'animation</span></button><button class="k-btn" data-act="kid-demo">🧪<span>Essayer une voiture</span></button></div>';
+  $('kpanel').innerHTML=h;
+  if(!S.kidHello){S.kidHello=1;showArriveAnim(nm?'Salut '+nm+' ! 👋':'Salut ! 👋','Ici, tu vois la voiture arriver.')}}
+function leaveKid(){LS.set('covoit-kid','');S.kid=null;S.kidHello=0;S.kidExit=0;S.kR=null;stopFollowDemo();K3.stop();document.body.classList.remove('kidmode');const el=$('kid');el&&el.remove();S.follow=null;S.tab='accueil'}
 function stopFollowDemo(){clearInterval(DEMO_T);DEMO_T=null;S.demoCar=null;delete S.fams.__demo}
-function startFollowDemo(){stopFollowDemo();const m=me();let D=m&&m.lat!=null?{lat:m.lat,lon:m.lon}:S.myPos;if(!D){const v=(S.config.venues||[]).find(v=>v.lat!=null);if(!v)return note('Démo impossible : aucun lieu sur la carte.');S.myPos={lat:v.lat,lon:v.lon};D=S.myPos}
+function startFollowDemo(o){const kid=!!(o&&o.kid);stopFollowDemo();const m=me();let D=kid?((kidDest(null)||{}).p||null):m&&m.lat!=null?{lat:m.lat,lon:m.lon}:S.myPos;if(D)D={lat:+D.lat,lon:+D.lon};if(!D){const v=(S.config.venues||[]).find(v=>v.lat!=null);if(!v)return note('Démo impossible : aucun lieu sur la carte.');S.myPos={lat:v.lat,lon:v.lon};D=S.myPos}
   const st={lat:D.lat+0.016,lon:D.lon-0.018},N=26;
-  S.demoCar={parent:'Voiture de démonstration',kids:[],lat:null,lon:null,live:{st:'go',r:'r',s:Object.keys(S.sessions)[0]||'demo',d:todayIso(),n:2,at:Date.now(),lat:st.lat,lon:st.lon}};S.fams.__demo=S.demoCar;
-  FL.ph=null;FL.max=null;S.backTab=S.tab==='carte'?'accueil':S.tab;S.follow='__demo';S.followMoved=false;S.tab='carte';render();
+  S.demoCar={parent:'Voiture de démonstration',kids:[],lat:null,lon:null,live:{st:'go',r:kid?'a':'r',s:Object.keys(S.sessions)[0]||'demo',d:todayIso(),n:2,at:Date.now(),lat:st.lat,lon:st.lon}};S.fams.__demo=S.demoCar;
+  FL.ph=null;FL.max=null;K3.key=null;K3.first=null;S.kR=null;if(!kid){S.backTab=S.tab==='carte'?'accueil':S.tab;S.follow='__demo';S.followMoved=false;S.tab='carte'}render();
   // la voiture suit les vraies routes (itinéraire calculé), sinon une ligne droite
   let P=[[st.lat,st.lon],[D.lat,D.lon]];const cum=()=>{const c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+km({lat:P[i-1][0],lon:P[i-1][1]},{lat:P[i][0],lon:P[i][1]}));return c};let C=cum();
   roadPath([st,D]).then(r=>{if(r&&r.path&&r.path.length>1){P=r.path;C=cum()}});
   const at=f=>{const T=C[C.length-1]*f;let i=1;while(i<C.length-1&&C[i]<T)i++;const a=C[i-1],b=C[i],u=b>a?(T-a)/(b-a):1;return[P[i-1][0]+(P[i][0]-P[i-1][0])*u,P[i-1][1]+(P[i][1]-P[i-1][1])*u]};
-  let k=0;DEMO_T=setInterval(()=>{if(S.follow!=='__demo'||!S.demoCar){stopFollowDemo();return}k++;const t=Math.min(1,k/N),e=1-Math.pow(1-t,1.6),L=S.demoCar.live,q=at(e);L.lat=+q[0].toFixed(5);L.lon=+q[1].toFixed(5);L.at=Date.now();if(k>N+12){clearInterval(DEMO_T);DEMO_T=null}if(S.tab==='carte')render()},1000)}
+  let k=0;DEMO_T=setInterval(()=>{if((!kid&&S.follow!=='__demo')||(kid&&!S.kid)||!S.demoCar){stopFollowDemo();return}k++;const t=Math.min(1,k/N),e=1-Math.pow(1-t,1.6),L=S.demoCar.live,q=at(e);L.lat=+q[0].toFixed(5);L.lon=+q[1].toFixed(5);L.at=Date.now();if(k>N+12){clearInterval(DEMO_T);DEMO_T=null;if(kid){stopFollowDemo();render();return}}if(S.tab==='carte'||kid)render()},1000)}
 function alertKid(ph,nm){if(ph===3)showArriveAnim();const txt=ph===3?'La voiture est là !':'La voiture arrive, prépare-toi !';try{navigator.vibrate&&navigator.vibrate(ph===3?[400,150,400,150,400]:[300,150,300])}catch(e){}if(FL.snd)beep();FL.flash=Date.now();
   try{if(window.Notification&&Notification.permission==='granted'&&document.visibilityState!=='visible'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification('🚗 '+txt,{body:'Voiture de '+nm,tag:'covoit-follow',renotify:true,icon:'icon-192.png'})).catch(()=>{})}catch(e){}}
-function followBar(){const ff=fam(S.follow),Lf=liveOf(ff),nm=(ff||{}).parent||'Le conducteur';
-  const back='<button class="ghost" data-act="tab" data-v="'+(S.backTab||'accueil')+'" style="flex:none;min-height:32px;padding:4px 10px">‹ Retour</button>';
+function followBar(fu,kid){fu=fu||S.follow;const ff=fam(fu),Lf=liveOf(ff),nm=(ff||{}).parent||'Le conducteur';
+  const back=kid?'':'<button class="ghost" data-act="tab" data-v="'+(S.backTab||'accueil')+'" style="flex:none;min-height:32px;padding:4px 10px">‹ Retour</button>';
   if(!Lf||Lf.st!=='go'||Lf.lat==null)return '<div class="fkid"><div class="fk-top"><b>🚗 '+esc(nm)+'</b>'+back+'</div><div class="fk-msg">'+(Lf&&Lf.st==='ready'?'Va bientôt partir…':'Ne partage pas sa position pour l\'instant')+'</div><span class="muted">'+(Lf&&Lf.st==='ready'?'La voiture apparaîtra ici dès le départ.':'Trajet terminé ou pas encore commencé. Cette page se met à jour toute seule.')+'</span></div>';
   const ago=Math.round((Date.now()-(+Lf.at||0))/1000),D=followDest(Lf),car={lat:Lf.lat,lon:Lf.lon};let h='<div class="fkid'+(FL.flash&&Date.now()-FL.flash<4000?' fk-alert':'')+'"><div class="fk-top"><span>🚗 <b>'+esc(nm)+'</b> '+(D&&D.lbl==='toi'||D&&D.lbl==='chez toi'?'arrive':'est en route')+'</span>'+back+'</div>';
   if(D){const d=km(car,D.p);if(FL.max==null||d>FL.max)FL.max=Math.max(d,.3);const pct=Math.max(0,Math.min(1,1-d/FL.max)),eta=S.followEta||Math.max(1,Math.round(d/30*60)),ph=d<=0.15?3:d<=1?2:1;
@@ -361,7 +446,7 @@ function followBar(){const ff=fam(S.follow),Lf=liveOf(ff),nm=(ff||{}).parent||'L
     h+='<div class="fk-big'+(ph===3?' arr':'')+'">'+(ph===3?'Elle est là !':'≈ '+eta+' min')+'</div><div class="fk-sub">'+esc(kmTxt(d)||'—')+' de '+esc(D.lbl)+'</div><div class="fk-bar"><i style="width:'+(pct*100)+'%"></i><span style="left:'+(pct*100)+'%">🚗</span><b>'+(D.lbl==='toi'||D.lbl==='chez toi'?'🏠':'🏁')+'</b></div><div class="fk-msg">'+(ph===3?'🎉 La voiture est arrivée !':ph===2?'🎒 Presque là ! Prépare-toi.':'La voiture roule vers '+esc(D.lbl)+'.')+'</div>'}
   else h+='<div class="fk-msg">'+(Lf.r==='a'?'En route vers l\'entraînement':'En route')+'</div>';
   h+='<span class="small">Position il y a '+(ago<60?ago+' s':Math.round(ago/60)+' min')+'</span>'+(ago>120?'<span class="zone">Position pas à jour : le téléphone du conducteur est peut-être en veille.</span>':'');
-  const bt=[];if(!FL.snd)bt.push('<button data-act="follow-sound" style="min-height:34px;padding:4px 10px">🔔 M\'alerter</button>');if(!S.myPos&&(!D||D.lbl!=='chez toi'))bt.push('<button data-act="follow-me" style="min-height:34px;padding:4px 10px">📍 Je suis où ?</button>');if(S.followMoved)bt.push('<button class="ghost" data-act="follow-recenter" style="min-height:34px;padding:4px 10px">Recentrer</button>');
+  const bt=[];if(!FL.snd)bt.push('<button data-act="follow-sound" style="min-height:34px;padding:4px 10px">🔔 M\'alerter</button>');if(!S.myPos&&(!D||D.lbl!=='chez toi'))bt.push('<button data-act="follow-me" style="min-height:34px;padding:4px 10px">📍 Je suis où ?</button>');if(S.followMoved&&!kid)bt.push('<button class="ghost" data-act="follow-recenter" style="min-height:34px;padding:4px 10px">Recentrer</button>');
   return h+(bt.length?'<div class="row" style="gap:6px;margin-top:4px">'+bt.join('')+'</div>':'')+'</div>'}
 function showPop(uid){const f=fam(uid);if(!f)return;const Lv=liveOf(f),mm=me(),bk=Lv&&mm&&uid!==S.uid?eff(mm,Lv.d,Lv.s,Lv.r):null,freeL=Lv?(slotInfo(Lv.d,Lv.s,Lv.r).drivers.find(d=>d.uid===uid)||{free:Lv.n}).free:0;const liveH=Lv?'<div class="good" style="margin:6px 0;padding:6px 10px"><b>'+(Lv.st==='ready'?'Prêt à partir':'En route')+'</b> · '+Math.max(0,freeL)+' place(s)'+(uid!==S.uid&&mm?(bk&&bk.k==='need'&&bk.w===uid?' · Réservé ✓'+unbookBtn(uid,Lv.d,Lv.s,Lv.r):(freeL>0?'<br><button class="pri" data-act="book-live" data-v="'+esc(uid)+'" style="margin-top:6px">Réserver une place</button>':'')):'')+'</div>':'';const pos=Lv&&Lv.st==='go'&&Lv.lat!=null?[Lv.lat,Lv.lon]:[f.lat,f.lon];const dv=S.config.venues.map(v=>esc(v.name)+' : '+kmTxt(km(f,v))).join('<br>');
   const nx=nextOfferByUid()[uid],dist=S.config.venues.filter(v=>v.lat!=null).map(v=>esc(v.name.replace(/^(Le |La |Stade )/,''))+' '+kmTxt(km(f,v)));if(uid!==S.uid&&mm&&mm.lat!=null)dist.push('vous '+kmTxt(km(f,mm)));
@@ -452,6 +537,7 @@ function vPlus(){
   h+='<h2 class="sec-t">Calculer les frais</h2>'+vCalc();
   h+='<h2 class="sec-t">Confidentialité</h2>'+privHtml();
   h+='<h2 class="sec-t">Suivre une voiture</h2><p class="muted">Quand un conducteur est en route, vous (ou votre enfant) voyez sa voiture arriver en direct, avec le temps restant et une alerte quand elle approche.</p><button class="sec" data-act="follow-demo">🚗 Essayer avec une voiture de démonstration</button>';
+  h+='<h2 class="sec-t">📱 Mode enfant</h2><p class="muted">Un écran très simple pour le téléphone de votre enfant : la voiture qui arrive en 3D, et trois gros boutons (« Je suis prêt ! », « Appeler », une voiture d\'essai). Il voit la voiture de votre famille, ou celle du parent qui vient le chercher.</p><div class="row"><button class="pri" data-act="kid-link">Envoyer au téléphone de mon enfant</button><button class="ghost" data-act="kid-here">Ouvrir ici pour voir</button></div><p class="small">Pour revenir en mode parent : bouton « 👤 Parent » en haut, à toucher deux fois.</p>';
   h+='<h2 class="sec-t">Installer l\'appli</h2>'+installHelp()+'<p><button class="ghost" data-act="intro-open">Revoir la présentation</button></p>';
   if(isAdm())h+='<h2 class="sec-t">Administration</h2><button class="pri" data-act="tab" data-v="admin" style="width:100%;justify-content:center">⚙ Ouvrir l\'administration</button>';
   else h+='<h2 class="sec-t">Organisateur</h2>'+vOrga();
@@ -867,15 +953,17 @@ function cdCard(){
 const ICONS={accueil:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',semaine:'<path d="M4 6h16M4 12h16M4 18h10"/>',carte:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',mine:'<path d="M5 16l1.5-5h11L19 16"/><rect x="3.5" y="16" width="17" height="3.5" rx="1"/><circle cx="7.5" cy="19.5" r="1.2"/><circle cx="16.5" cy="19.5" r="1.2"/>',familles:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3.5 19c.5-3.5 3-5.5 5.5-5.5s5 2 5.5 5.5M14 19c.3-2.4 1.6-4 3-4s2.8 1.6 3.2 4"/>',remarques:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',plus:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
 const TABS=[['accueil','Accueil'],['semaine','Semaine'],['mine','Mes trajets'],['familles','Familles'],['remarques','Remarques'],['plus','Plus']];
 function render(){
-  if(S.follow&&S.tab==='carte'){if(!FL.lock&&navigator.wakeLock&&document.visibilityState==='visible'){FL.lock=1;navigator.wakeLock.request('screen').then(l=>{FL.lock=l;l.addEventListener&&l.addEventListener('release',()=>{FL.lock=null})}).catch(()=>{FL.lock=null})}}else if(FL.lock){try{FL.lock.release&&FL.lock.release()}catch(e){}FL.lock=null}
+  if((S.follow&&S.tab==='carte')||(S.kid&&S.kidGo)){if(!FL.lock&&navigator.wakeLock&&document.visibilityState==='visible'){FL.lock=1;navigator.wakeLock.request('screen').then(l=>{FL.lock=l;l.addEventListener&&l.addEventListener('release',()=>{FL.lock=null})}).catch(()=>{FL.lock=null})}}else if(FL.lock){try{FL.lock.release&&FL.lock.release()}catch(e){}FL.lock=null}
   {const Lm=S.mode==='live'&&liveOf(me());if(Lm&&Lm.st==='go'&&WATCH==null)startWatch();if(Lm){const d=slotInfo(Lm.d,Lm.s,Lm.r).drivers.find(d=>d.uid===S.uid),c=d?d.pass.length:0;if(S.lastPass!=null&&c>S.lastPass){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}S.note='Nouvelle réservation ! Regardez vos passagers sur l\'accueil.'}S.lastPass=c}else S.lastPass=null}
   renderSplash();
+  if(S.kid&&S.mode!=='gate'&&S.mode!=='init'){S.splash=false;renderKid();return}
   {const ab=$('admbtn');if(ab){ab.style.display=isAdm()?'':'none';ab.style.outline=S.tab==='admin'?'2px solid #fff':''}}
   const gate=S.mode==='gate'||S.mode==='init';
   $('nav').style.display=gate?'none':'';
   $('nav').innerHTML=TABS.map(([k,l])=>'<button class="'+(S.tab===k?'on':'')+'" data-act="tab" data-v="'+k+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ICONS[k]+'</svg>'+l+(k==='familles'&&S.org&&S.mode==='live'&&unval()?'<span class="nbadge">'+unval()+'</span>':'')+'</button>').join('');
   let b='';
   if(S.mode==='demo')b='<span><b>Démonstration</b> : familles et horaires d\'exemple, rien n\'est enregistré.</span>';
+  for(const p of (S.pings||[]).slice(-2))b+='<span style="color:#1f8f5a;font-weight:800">👋 '+esc(kidNames(fam(p.f))||'L\'enfant')+' est prêt'+(/ et /.test(kidNames(fam(p.f)))?'s':'')+' et t\'attend !</span>';
   for(const x of myBoard().slice(0,2))b+='<span style="color:#1f8f5a;font-weight:700">'+boardLine(x)+'</span>';
   if(S.note)b+='<span style="color:var(--track)">'+esc(S.note)+'</span>';
   $('banner').innerHTML=b;
@@ -951,6 +1039,14 @@ document.addEventListener('click',async e=>{
   case'org-edit':{if(!isAdm())break;const f=fam(v);if(!f)break;S.editUid=v;S.draft=JSON.parse(JSON.stringify(f));S.draft.quartier=S.draft.quartier||'';S.draft.spot=S.draft.spot||'';S.draft.phone=S.draft.phone||'';S.geo=null;S.askPos=false;S.tab='famille';window.scrollTo({top:0});break}
   case'unbook':{const m=me();if(!m)break;const D=b.dataset.d,Sd=b.dataset.s,R=b.dataset.dir,df=fam(v);S.booked=null;setRide(D,Sd,R,{k:'none'});note('Réservation annulée.'+(df?' Pensez à prévenir '+(df.parent||'le conducteur')+'.':''));return}
   case'hard-refresh':{note('Mise à jour…');try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);return}
+  case'kid-exit':if(!S.kidExit){S.kidExit=1;setTimeout(()=>{S.kidExit=0;if(S.kid)render()},3000);break}leaveKid();break;
+  case'kid-anim':{const nm=kidNames(fam(S.kid));showArriveAnim(nm?'Salut '+nm+' ! 👋':'Salut ! 👋','Ici, tu vois la voiture arriver.');return}
+  case'kid-demo':startFollowDemo({kid:1});return;
+  case'kid-nocall':note('Pas de numéro de téléphone enregistré.');break;
+  case'kid-ready':{const u=kidTarget();if(!u){note('Aucune voiture en route pour l\'instant.');break}if(u==='__demo'){note('C\'est noté ! (voiture de démonstration)');break}if(Date.now()-(S.lastPing||0)<60000){note('C\'est déjà envoyé 👍');break}S.lastPing=Date.now();try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
+    if(S.mode==='live'&&S.api&&S.api.ping){S.api.ping({to:u,f:S.kid,at:Date.now()}).then(()=>note('C\'est envoyé ! '+((fam(u)||{}).parent||'Le conducteur')+' sait que tu es prêt.')).catch(()=>note('Pas envoyé : appelle plutôt avec le bouton 📞.'))}else note('C\'est envoyé ! (démonstration)');break}
+  case'kid-here':{const u=me()?S.uid:Object.keys(S.fams).find(k=>k!=='__demo');if(!u)return note('Inscrivez d\'abord votre famille.');S.kid=u;LS.set('covoit-kid',u);S.kidHello=0;stopFollowDemo();break}
+  case'kid-link':{const c=normCode(LS.get('covoit-code'));if(S.mode!=='live'||!c||!me())return note('Inscrivez d\'abord votre famille dans le vrai groupe.');const url=location.origin+location.pathname+'#g='+encodeURIComponent(c)+'&kid='+encodeURIComponent(S.uid),t='📱 Covoit\' Athlé — mode enfant : ouvre ce lien sur ton téléphone, puis ajoute-le à l\'écran d\'accueil. Tu verras la voiture arriver !';if(navigator.share){try{await navigator.share({title:'Mode enfant',text:t,url})}catch(e){}}else window.open('https://wa.me/?text='+encodeURIComponent(t+' '+url),'_blank','noopener');return}
   case'follow-demo':startFollowDemo();return;
   case'follow':FL.ph=null;FL.max=null;stat('follow');S.follow=v;S.followMoved=false;S.sel=null;S.route=null;S.focus=null;S.backTab=S.tab==='carte'?(S.backTab||'accueil'):S.tab;S.tab='carte';break;
   case'follow-recenter':S.followMoved=false;break;
@@ -1052,6 +1148,7 @@ async function startLive(code){window.__fbStarted=1;
       saveSession:(id,s)=>q(()=>s?F.setDoc(F.doc(db,...base,'sessions',id),s):F.deleteDoc(F.doc(db,...base,'sessions',id))),
       addNote:n=>q(()=>F.addDoc(F.collection(db,...base,'feedback'),n)),
       delNote:id=>q(()=>F.deleteDoc(F.doc(db,...base,'feedback',id))),
+      ping:o=>F.addDoc(F.collection(db,...base,'pings'),o),
       stat:o=>{F.addDoc(F.collection(db,...base,'stats'),o).catch(()=>{})},
       seedGroup:async(code,cfg,ses)=>{const gk=await sha('covoit:'+code),b=['g',gk];const ex=await F.getDocs(F.query(F.collection(db,...b,'sessions'),F.limit(1)));if(!ex.empty)return false;await F.setDoc(F.doc(db,...b,'meta','config'),cfg);for(const[id,x]of Object.entries(ses))await F.setDoc(F.doc(db,...b,'sessions',id),x);return true},
       login:async(m,p)=>{await A.signInWithEmailAndPassword(auth,m,p)},
@@ -1063,6 +1160,7 @@ async function startLive(code){window.__fbStarted=1;
     const subscribe=()=>{unsub.forEach(u=>u());unsub=[
       F.onSnapshot(F.doc(db,...base,'meta','config'),s=>{const c=s.exists()?s.data():null;S.config=c&&Array.isArray(c.venues)&&c.venues.length?{venues:c.venues.map(v=>({id:String(v.id),name:String(v.name||'Lieu').slice(0,60),lat:typeof v.lat==='number'?v.lat:null,lon:typeof v.lon==='number'?v.lon:null}))}:{venues:DEF_VENUES.map(v=>({...v}))};S.config.name=c&&typeof c.name==='string'?c.name.slice(0,40):'';S.config.admins=c&&Array.isArray(c.admins)?c.admins.filter(x=>typeof x==='string').slice(0,10):[];render()},err),
       F.onSnapshot(F.collection(db,...base,'sessions'),qs=>{const o={};qs.forEach(d=>o[d.id]=asSes(d.data()));S.sessions=o;render()},err),
+      F.onSnapshot(F.query(F.collection(db,...base,'pings'),F.where('to','==',S.uid)),qs=>{const now=Date.now(),o=[];qs.forEach(d=>{const x=d.data();if(now-(+x.at||0)<20*60000)o.push({f:String(x.f||''),at:+x.at||0})});o.sort((a,b)=>a.at-b.at);const nw=o.some(p=>!(S.pings||[]).some(q=>q.at===p.at&&q.f===p.f));S.pings=o;if(nw&&S.pingsInit){try{navigator.vibrate&&navigator.vibrate([300,120,300])}catch(e){}beep()}S.pingsInit=1;render()},()=>{}),
       ...(S.org?[F.onSnapshot(F.query(F.collection(db,...base,'stats'),F.where('at','>=',Date.now()-120*86400000)),qs=>{const o=[];qs.forEach(d=>{const x=d.data();o.push({t:String(x.t||''),at:+x.at||0,u:String(x.u||''),km:+x.km||0,min:+x.min||0})});S.stats=o;if(S.tab==='admin')render()},()=>{S.stats=null})]:[]),
       ...(S.org?[F.onSnapshot(F.collection(db,...base,'feedback'),qs=>{const o=[];qs.forEach(d=>{const x=d.data();o.push({id:d.id,text:String(x.text||''),who:String(x.who||''),kind:String(x.kind||''),at:+x.at||0})});S.notes=o.sort((a,b)=>b.at-a.at);render()},err)]:[]),
       F.onSnapshot(F.collection(db,...base,'families'),qs=>{const o={};qs.forEach(d=>o[d.id]=asFam(d.data()));if(S.demoCar)o.__demo=S.demoCar;S.fams=o;
@@ -1091,7 +1189,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 // Mise à jour automatique : quand l'appli revient au premier plan, on vérifie s'il existe une version plus récente.
 let VCHK=0;async function checkUpdate(){if(location.protocol!=='https:'||Date.now()-VCHK<60000||S.go||(S.mode==='live'&&liveOf(me())))return;VCHK=Date.now();try{const t=await (await fetch('index.html',{cache:'no-store'})).text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER){if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistration();r&&r.update&&await r.update().catch(()=>{})}location.reload()}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});setTimeout(checkUpdate,4000);
-{const hp=new URLSearchParams(location.hash.slice(1));const g=hp.get('g');if(g){const c=normCode(g);if(c.length>=4){const old=normCode(LS.get('covoit-code'));if(old!==c){LS.set('covoit-code',c);const by=String(hp.get('by')||'').slice(0,64);if(by)LS.set('covoit-by',by)}const fw=String(hp.get('f')||'').slice(0,64);if(fw){S.pendingFollow=fw;S.intro=null;S.splash=false}}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}}
+{const hp=new URLSearchParams(location.hash.slice(1));const g=hp.get('g');if(g){const c=normCode(g);if(c.length>=4){const old=normCode(LS.get('covoit-code'));if(old!==c){LS.set('covoit-code',c);const by=String(hp.get('by')||'').slice(0,64);if(by)LS.set('covoit-by',by)}const fw=String(hp.get('f')||'').slice(0,64);if(fw){S.pendingFollow=fw;S.intro=null;S.splash=false}const kd=String(hp.get('kid')||'').slice(0,64);if(kd)LS.set('covoit-kid',kd)}
+if(LS.get('covoit-kid')){S.kid=LS.get('covoit-kid');S.intro=null;S.splash=false}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}}
 if(!CFG.firebase)startDemo();
 else{const c=normCode(LS.get('covoit-code'));if(c){LS.set('covoit-code',c);startLive(c)}else{S.mode='gate';render()}}
 </script>

@@ -167,3 +167,11 @@ Essayer en local (mode démonstration) : mettre temporairement `firebase: null` 
 - **Suivi de la voiture** (`followBar`) : grosse carte lisible par un enfant — minutes restantes, distance, barre 🚗 → 🏠, messages « Presque là ! Prépare-toi » (< 1 km) et « Elle est là ! » (< 150 m). Destination : position du téléphone (« 📍 Je suis où ? ») ou domicile de la famille. Alerte « 🔔 M'alerter » : vibration + bip + notification si l'appli est en arrière-plan. Écran maintenu allumé (Wake Lock) pendant le suivi.
 - **Lien de suivi** : le conducteur en route a « 📲 Envoyer le lien pour suivre ma voiture » → `#g=CODE&f=UID` ouvre directement le suivi (sans présentation ni inscription).
 - **Activité** (organisateur) : collection `g/{groupe}/stats` (compteurs sans position : open, go, arrive avec km/min, follow, share, book). Tableau 7 j / 30 j, histogramme 8 semaines, export CSV.
+
+## V0.71 — mode enfant et vue 3D
+
+- **Mode enfant** (`S.kid`, localStorage `covoit-kid`, lien `#g=CODE&kid=UID_FAMILLE`) : écran plein (`#kid`, `renderKid`) — « Salut Aïla ! », animation d'accueil (même dessin que l'ouverture), carte de suivi en grand, gros boutons « ✋ Je suis prêt ! », « 📞 Appeler » (le conducteur, sinon le parent), « 🎬 L'animation », « 🧪 Essayer une voiture ». Sortie : « 👤 Parent » touché deux fois.
+- **Voiture suivie** (`kidTarget`) : la voiture de la famille, ou celle du conducteur chez qui l'enfant est réservé. Destination (`kidDest`) : aller = la maison, retour = le lieu d'entraînement.
+- **Vue 3D** (`K3`, three.js 0.160 chargé à la demande depuis jsDelivr) : style « dessin vectoriel » (couleurs à plat, contours noirs), route réelle (itinéraire OSRM) avec maisons et sapins, voiture rouge avec le parent et l'enfant, caméra qui suit, étiquette « Maison » / « Entraînement ». Repli sans 3D si WebGL indisponible.
+- **« Je suis prêt ! »** : document `g/{groupe}/pings` lu par le conducteur → bandeau « 👋 Aïla est prête et t'attend ! » + vibration. Nouvelles règles `pings` dans `firestore.rules`.
+- Parents : Plus › « 📱 Mode enfant » (envoyer le lien / ouvrir ici).

@@ -33,6 +33,15 @@ service cloud.firestore {
           && request.resource.data.at is int;
         allow read: if isOrg();
       }
+      // Mode enfant : « Je suis prêt ! » envoyé au conducteur (lu uniquement par lui).
+      match /pings/{docId} {
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['to', 'f', 'at'])
+          && request.resource.data.to is string && request.resource.data.to.size() < 64
+          && request.resource.data.f is string && request.resource.data.f.size() < 64
+          && request.resource.data.at is int;
+        allow read: if signedIn() && resource.data.to == request.auth.uid;
+      }
       match /families/{uid} {
         allow read: if signedIn();
         // Le macaron bleu (verified) ne peut être posé ou retiré que par l'organisateur ou un responsable.
