@@ -58,6 +58,7 @@ body.kidmode header,body.kidmode #banner,body.kidmode #app,body.kidmode #mapwrap
 .k-idle{text-align:center;font-size:18px;line-height:1.35}.k-emoji{font-size:56px;line-height:1.1}
 .k-note{background:#1fb85a;color:#fff;border-radius:14px;padding:10px 12px;font-weight:700;font-size:17px;text-align:center}
 .funrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.funrow button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:16px;border:2px solid var(--line);background:light-dark(#fff,#1b2b3b);font-size:24px;padding:6px 10px}.funrow span{font:700 15px/1.15 system-ui,sans-serif;text-align:left}
+.abm{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#14304a;color:#fff;font:800 14px/20px system-ui,sans-serif;text-align:center;border:3px solid #fff;box-shadow:0 1px 5px #0006}.abm-b{background:#1F6FD1}
 .k-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .k-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:112px;border-radius:24px;border:0;background:#1d4466;color:#fff;font-size:44px;text-decoration:none;box-shadow:0 5px 0 #0b1e2f;padding:8px}
 .k-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #0b1e2f}.k-btn span{font:800 21px/1.1 "Barlow Condensed",sans-serif;text-align:center}
@@ -215,6 +216,7 @@ td{padding:6px 6px;border-top:1px solid var(--line)}td.n{text-align:right;white-
 <nav class="bar" id="nav"></nav>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate.js"></script>
 <script type="module">
 const CFG=window.COVOIT_CONFIG||{};
 const FB='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -227,7 +229,7 @@ const SEASON={stade:{col:'#F5A300',tag:'Stade · été',sub:'près de la gare',i
 const vSeason=v=>SEASON[v.id]||(/stade/i.test(v.name)?SEASON.stade:/palindrome/i.test(v.name)?SEASON.palin:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V0.84',APP_MAJ='2026-12-03',APP_NEE='2026-11-30';
+const APP_VER='V0.86',APP_MAJ='2026-12-03',APP_NEE='2026-11-30';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.innerHTML='<button data-act="hard-refresh" aria-label="Recharger la dernière version" style="background:none;border:1px solid #ffffff88;color:#fff;border-radius:10px;min-height:0;padding:0 7px;font-size:11px;font-weight:700;margin-right:5px;vertical-align:1px">↻ '+APP_VER+'</button>mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -306,7 +308,7 @@ function drawCars(){if(!MAP)return;if(!CARL)CARL=L.layerGroup().addTo(MAP);const
 async function roadPath(pts){try{const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+pts.map(p=>(+p.lon).toFixed(5)+','+(+p.lat).toFixed(5)).join(';')+'?overview=full&geometries=geojson');const j=await r.json();const R=j.routes&&j.routes[0];if(R)return{path:R.geometry.coordinates.map(c=>[c[1],c[0]]),dur:R.duration,dist:R.distance}}catch(e){}return null}
 function initMap(){
   if(MAP||!window.L)return;
-  MAP=L.map('map',{zoomControl:false,attributionControl:true}).setView([48.07,-0.765],13);
+  MAP=L.map('map',{zoomControl:false,attributionControl:true,rotate:true,touchRotate:false,rotateControl:false,bearing:0}).setView([48.07,-0.765],13);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(MAP);
   MAP.attributionControl.setPrefix(false);
   L.control.zoom({position:'bottomright'}).addTo(MAP);
@@ -347,8 +349,21 @@ function drawMap(){
   else if(!S.fitted&&pts.length){MAP.fitBounds(pts,{padding:[50,50],maxZoom:14});S.fitted=true}
   drawCars();
   if(S.follow){const ff=fam(S.follow),Lf=liveOf(ff);if(Lf&&Lf.st==='go'&&Lf.lat!=null){const car={lat:Lf.lat,lon:Lf.lon},FD=followDest(Lf),dest=FD&&FD.p;if(S.myPos)L.circleMarker([S.myPos.lat,S.myPos.lon],{radius:9,color:'#fff',weight:3,fillColor:'#1F6FD1',fillOpacity:1,interactive:false}).addTo(LAYER).bindTooltip('toi',{permanent:true,direction:'top',offset:[0,-8]});
-      if(dest&&dest.lat!=null){const pts2=[car,dest],rk=pts2.map(p=>(+p.lat).toFixed(3)+','+(+p.lon).toFixed(3)).join(';'),RC=ROADS[rk];if(RC&&RC.path)L.polyline(RC.path,{color:'#1fb85a',weight:6,opacity:.85}).addTo(LAYER);else if(!RC){ROADS[rk]={};roadPath(pts2).then(r=>{ROADS[rk]=r||{};if(S.follow&&S.tab==='carte')drawMap()})}S.followEta=RC&&RC.dur?Math.max(1,Math.round(RC.dur/60)):null}
-      if(!S.followMoved)MAP.setView([car.lat,car.lon],Math.max(MAP.getZoom(),14),{animate:true})}}
+      // trajet complet de A à B, façon Waze : déjà parcouru en gris, reste à faire en bleu
+      const vn=venue((S.sessions[Lf.s]||{}).venueId),vok=vn&&vn.lat!=null?vn:null,home=ff&&ff.lat!=null?{lat:ff.lat,lon:ff.lon}:null,A=Lf.r==='a'?home:vok,B=Lf.r==='a'?vok:home;let ahead=null;
+      if(A&&B){const tk='T:'+[A,B].map(p=>(+p.lat).toFixed(4)+','+(+p.lon).toFixed(4)).join(';'),TR=ROADS[tk];
+        if(TR&&TR.path){const P=TR.path;let bi=0,bd=1e9;P.forEach((p,k)=>{const d=km(car,{lat:p[0],lon:p[1]});if(d<bd){bd=d;bi=k}});
+          const on=bd<0.4,done=on?P.slice(0,bi+1).concat([[car.lat,car.lon]]):[],rest=on?[[car.lat,car.lon]].concat(P.slice(bi+1)):P;
+          if(done.length>1)L.polyline(done,{color:'#9aa7b4',weight:7,opacity:.9,interactive:false}).addTo(LAYER);
+          L.polyline(rest,{color:'#ffffff',weight:12,opacity:.95,interactive:false}).addTo(LAYER);L.polyline(rest,{color:'#1F6FD1',weight:7,opacity:1,interactive:false}).addTo(LAYER);if(on)ahead=rest}
+        else if(!TR){ROADS[tk]={};roadPath([A,B]).then(r=>{ROADS[tk]=r||{};if(S.follow&&S.tab==='carte')drawMap()})}
+        L.marker([A.lat,A.lon],{icon:L.divIcon({className:'',html:'<span class="abm">A</span>',iconSize:[0,0]}),interactive:false}).addTo(LAYER);
+        L.marker([B.lat,B.lon],{icon:L.divIcon({className:'',html:'<span class="abm abm-b">B</span>',iconSize:[0,0]}),interactive:false}).addTo(LAYER)}
+      if(dest&&dest.lat!=null){const pts2=[car,dest],rk=pts2.map(p=>(+p.lat).toFixed(3)+','+(+p.lon).toFixed(3)).join(';'),RC=ROADS[rk];if(RC&&RC.path){if(!ahead||!B||km(dest,B)>0.15)L.polyline(RC.path,{color:'#1fb85a',weight:5,opacity:.95,dashArray:'9 7',interactive:false}).addTo(LAYER);if(!ahead)ahead=RC.path}else if(!RC){ROADS[rk]={};roadPath(pts2).then(r=>{ROADS[rk]=r||{};if(S.follow&&S.tab==='carte')drawMap()})}S.followEta=RC&&RC.dur?Math.max(1,Math.round(RC.dur/60)):null}
+      if(!S.followMoved){if(MAP.setBearing){let want=0;if(!S.northUp&&ahead){const q=ahead.find(p=>km(car,{lat:p[0],lon:p[1]})>0.08);if(q){const dx=(q[1]-car.lon)*Math.cos(car.lat*Math.PI/180),dy=q[0]-car.lat;const h=(Math.atan2(dx,dy)*180/Math.PI+360)%360;want=(360-h)%360}else want=MAP.getBearing()}const cur=MAP.getBearing(),df=((want-cur+540)%360)-180;if(Math.abs(df)>6)MAP.setBearing(want)}
+        // voiture placée dans le bas de la partie visible (sous la carte de suivi), comme dans Waze
+        {const z=Math.max(MAP.getZoom(),15);if(MAP.getZoom()!==z)MAP.setZoom(z,{animate:false});const sz=MAP.getSize(),bh=(($('mapbar')||{}).offsetHeight||0)+12,wantY=bh+(sz.y-bh)*0.62,dy=wantY-sz.y/2,pc=MAP.latLngToContainerPoint([car.lat,car.lon]);MAP.setView(MAP.containerPointToLatLng([pc.x,pc.y-dy]),z,{animate:true})}}}}
+  else if(MAP.getBearing&&MAP.getBearing())MAP.setBearing(0);
   const bar=$('mapbar');bar.className=S.placing?'place':'';
   if(S.carOn){bar.className='';bar.innerHTML='<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><span class="pill" style="margin:0 0 4px;background:#F5A300;color:#1b1300">Aperçu · bientôt dans l\'appli</span><br><b>La voiture de Pascal en direct</b>'+(S.carInfo&&S.carInfo.via.length?'<br><span class="small">passe prendre '+esc(S.carInfo.via.join(' et '))+'</span>':'')+'<br><span id="carEta" class="muted">Calcul du trajet…</span></div><button data-act="car-stop" style="flex:none">Fermer</button></div>'}
   else if(S.placing){bar.innerHTML='<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span>'+esc(S.placing==='home'?'Touchez la carte à l\'endroit de votre domicile ou point de rendez-vous.':S.placing.startsWith('fam:')?'Touchez la carte pour placer '+((fam(S.placing.slice(4))||{}).parent||'cette famille')+' (zone approximative, environ 300 m).':'Touchez la carte pour placer : '+venue(S.placing.slice(6)).name)+'</span><button data-act="place-cancel" style="flex:none;min-height:36px;padding:4px 12px;background:#fff;color:#14304a;border:0">Annuler</button></div>'}
@@ -485,7 +500,7 @@ function followBar(fu,kid){fu=fu||S.follow;const ff=fam(fu),Lf=liveOf(ff),nm=(ff
     h+='<div class="fk-big'+(ph===3?' arr':'')+'">'+(ph===3?'Elle est là !':'≈ '+eta+' min')+'</div><div class="fk-sub">'+esc(kmTxt(d)||'—')+' de '+esc(D.lbl)+'</div><div class="fk-bar"><i style="width:'+(pct*100)+'%"></i><span style="left:'+(pct*100)+'%">🚗</span><b>'+(D.lbl==='toi'||D.lbl==='chez toi'?'🏠':'🏁')+'</b></div><div class="fk-msg">'+(ph===3?'🎉 La voiture est arrivée !':ph===2?'🎒 Presque là ! Prépare-toi.':'La voiture roule vers '+esc(D.lbl)+'.')+'</div>'}
   else h+='<div class="fk-msg">'+(Lf.r==='a'?'En route vers l\'entraînement':'En route')+'</div>';
   h+='<span class="small">Position il y a '+(ago<60?ago+' s':Math.round(ago/60)+' min')+'</span>'+(ago>120?'<span class="zone">Position pas à jour : le téléphone du conducteur est peut-être en veille.</span>':'');
-  const bt=[];if(!FL.snd)bt.push('<button data-act="follow-sound" style="min-height:34px;padding:4px 10px">🔔 M\'alerter</button>');if(!S.myPos&&(!D||D.lbl!=='chez toi'))bt.push('<button data-act="follow-me" style="min-height:34px;padding:4px 10px">📍 Je suis où ?</button>');if(S.followMoved&&!kid)bt.push('<button class="ghost" data-act="follow-recenter" style="min-height:34px;padding:4px 10px">Recentrer</button>');
+  const bt=[];if(!FL.snd)bt.push('<button data-act="follow-sound" style="min-height:34px;padding:4px 10px">🔔 M\'alerter</button>');if(!S.myPos&&(!D||D.lbl!=='chez toi'))bt.push('<button data-act="follow-me" style="min-height:34px;padding:4px 10px">📍 Je suis où ?</button>');if(!kid)bt.push('<button data-act="follow-north" style="min-height:34px;padding:4px 10px">'+(S.northUp?'⬆️ Route en haut':'🧭 Nord en haut')+'</button>');if(S.followMoved&&!kid)bt.push('<button class="ghost" data-act="follow-recenter" style="min-height:34px;padding:4px 10px">Recentrer</button>');
   return h+(bt.length?'<div class="row" style="gap:6px;margin-top:4px">'+bt.join('')+'</div>':'')+'</div>'}
 function showPop(uid){const f=fam(uid);if(!f)return;const Lv=liveOf(f),mm=me(),bk=Lv&&mm&&uid!==S.uid?eff(mm,Lv.d,Lv.s,Lv.r):null,freeL=Lv?(slotInfo(Lv.d,Lv.s,Lv.r).drivers.find(d=>d.uid===uid)||{free:Lv.n}).free:0;const liveH=Lv?'<div class="good" style="margin:6px 0;padding:6px 10px"><b>'+(Lv.st==='ready'?'Prêt à partir':'En route')+'</b> · '+Math.max(0,freeL)+' place(s)'+(uid!==S.uid&&mm?(bk&&bk.k==='need'&&bk.w===uid?' · Réservé ✓'+unbookBtn(uid,Lv.d,Lv.s,Lv.r):(freeL>0?'<br><button class="pri" data-act="book-live" data-v="'+esc(uid)+'" style="margin-top:6px">Réserver une place</button>':'')):'')+'</div>':'';const pos=Lv&&Lv.st==='go'&&Lv.lat!=null?[Lv.lat,Lv.lon]:[f.lat,f.lon];const dv=S.config.venues.map(v=>esc(v.name)+' : '+kmTxt(km(f,v))).join('<br>');
   const nx=nextOfferByUid()[uid],dist=S.config.venues.filter(v=>v.lat!=null).map(v=>esc(v.name.replace(/^(Le |La |Stade )/,''))+' '+kmTxt(km(f,v)));if(uid!==S.uid&&mm&&mm.lat!=null)dist.push('vous '+kmTxt(km(f,mm)));
@@ -1115,6 +1130,7 @@ document.addEventListener('click',async e=>{
   case'follow-demo':startFollowDemo();return;
   case'follow':FL.ph=null;FL.max=null;FL.picked=0;stat('follow');S.follow=v;S.followMoved=false;S.sel=null;S.route=null;S.focus=null;S.backTab=S.tab==='carte'?(S.backTab||'accueil'):S.tab;S.tab='carte';break;
   case'follow-recenter':S.followMoved=false;break;
+  case'follow-north':S.northUp=!S.northUp;S.followMoved=false;break;
   case'follow-sound':{try{FL.ac=FL.ac||new(window.AudioContext||window.webkitAudioContext)();FL.ac.resume&&FL.ac.resume()}catch(e){}FL.snd=true;beep();try{window.Notification&&Notification.permission==='default'&&Notification.requestPermission()}catch(e){}note('Alerte activée : le téléphone sonnera et vibrera quand la voiture approche.');break}
   case'follow-me':{if(!navigator.geolocation)return note('Ce téléphone ne donne pas sa position.');navigator.geolocation.getCurrentPosition(p=>{S.myPos={lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5)};FL.max=null;FL.ph=null;render()},()=>note('Position refusée : autorisez la localisation pour voir la distance.'),{enableHighAccuracy:true,timeout:15000});return}
   case'share-follow':{const c=normCode(LS.get('covoit-code'));if(S.mode!=='live'||!c)return note('Le lien de suivi fonctionne dans le vrai groupe.');const url=location.origin+location.pathname+'#g='+encodeURIComponent(c)+'&f='+encodeURIComponent(S.uid),t='🚗 Je suis en route ! Suivez ma voiture en direct :';stat('share');if(navigator.share){try{await navigator.share({title:'Suivre ma voiture',text:t,url})}catch(e){}}else window.open('https://wa.me/?text='+encodeURIComponent(t+' '+url),'_blank','noopener');return}

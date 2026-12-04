@@ -50,7 +50,7 @@ Règles de sécurité : `covoit/firestore.rules`. **Elles ne se publient pas ave
 - Carte Leaflet de Laval, inscription des familles (prénoms seulement), propositions et réservations de places, semaine type, équité, remarques.
 - **Vidéo de présentation** au premier lancement, précédée d'une animation dessinée de 3 s (voiture, parent, enfant).
 - **Trajet en direct** : « Je suis prêt » puis « Je pars » ; position GPS envoyée toutes les ~8 s ; « À bord » / « Bien arrivé ».
-- **Suivi de la voiture** (lien `#g=CODE&f=UID`) : temps restant, distance, barre de progression, alerte sonore et vibration, animation à l'arrivée ; après la prise en charge, la destination devient le lieu d'arrivée.
+- **Suivi de la voiture** (lien `#g=CODE&f=UID`) : trajet complet A → B façon Waze (parcouru en gris, reste en bleu), carte orientée « route en haut » (plugin leaflet-rotate, bouton Nord/Route), temps restant, distance, barre de progression, alerte sonore et vibration, animation à l'arrivée ; après la prise en charge, la destination devient le lieu d'arrivée.
 - **Mode enfant** (lien `#g=CODE&kid=UID_FAMILLE`) : écran simplifié, vue **3D three.js** sur carte OpenStreetMap stylisée (pincer pour dézoomer, « Tout voir », « La voiture »), boutons « Je suis prêt ! », « Appeler », « Essayer une voiture ».
 - **Groupes privés** (ex. groupe de Lucie) créés depuis l'administration ; invitation WhatsApp toute rédigée avec animation d'accueil personnalisée (`&hello=Prénom`).
 - **Annoncer mon trajet** (carte verte sur l'accueil) : message pour le groupe WhatsApp + rappels individuels WhatsApp ou SMS ; liens en `&app=1` (pas de vidéo).
