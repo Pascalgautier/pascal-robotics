@@ -227,7 +227,7 @@ const SEASON={stade:{col:'#F5A300',tag:'Stade · été',sub:'près de la gare',i
 const vSeason=v=>SEASON[v.id]||(/stade/i.test(v.name)?SEASON.stade:/palindrome/i.test(v.name)?SEASON.palin:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V0.82',APP_MAJ='2026-12-03',APP_NEE='2026-11-30';
+const APP_VER='V0.83',APP_MAJ='2026-12-03',APP_NEE='2026-11-30';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.innerHTML='<button data-act="hard-refresh" aria-label="Recharger la dernière version" style="background:none;border:1px solid #ffffff88;color:#fff;border-radius:10px;min-height:0;padding:0 7px;font-size:11px;font-weight:700;margin-right:5px;vertical-align:1px">↻ '+APP_VER+'</button>mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -361,7 +361,8 @@ function drawMap(){
 }
 let FL={ph:null,max:null,snd:false,ac:null,lock:null};
 function kidDest(Lf){if(S.myPos)return{p:S.myPos,lbl:'toi'};const vn=Lf&&venue((S.sessions[Lf.s]||{}).venueId);if(Lf&&Lf.r==='r'&&vn&&vn.lat!=null)return{p:vn,lbl:vn.name};const k=fam(S.kid);if(k&&k.lat!=null)return{p:k,lbl:'chez toi'};const v=vn&&vn.lat!=null?vn:(S.config.venues||[]).find(v=>v.lat!=null);return v?{p:v,lbl:v.name}:null}
-function followDest(Lf){if(S.kid)return kidDest(Lf);if(S.myPos)return{p:S.myPos,lbl:'toi'};const m=me();if(m&&m.lat!=null&&m!==fam(S.follow))return{p:m,lbl:'chez toi'};if(Lf.r==='a'){const v=venue((S.sessions[Lf.s]||{}).venueId);if(v&&v.lat!=null)return{p:v,lbl:v.name}}return null}
+function afterPickup(Lf){const vn=venue((S.sessions[Lf.s]||{}).venueId);if(Lf.r==='a'){if(vn&&vn.lat!=null)return{p:vn,lbl:vn.name}}else{const h=S.kid?fam(S.kid):me();if(h&&h.lat!=null)return{p:h,lbl:'la maison'}}return null}
+function followDest(Lf){if(FL.picked&&Lf){const a=afterPickup(Lf);if(a)return a}if(S.kid)return kidDest(Lf);if(S.myPos)return{p:S.myPos,lbl:'toi'};const m=me();if(m&&m.lat!=null&&m!==fam(S.follow))return{p:m,lbl:'chez toi'};if(Lf.r==='a'){const v=venue((S.sessions[Lf.s]||{}).venueId);if(v&&v.lat!=null)return{p:v,lbl:v.name}}return null}
 function beep(){try{const ac=FL.ac;if(!ac)return;const t=ac.currentTime;[0,.22,.44].forEach((d,k)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=k===2?1175:880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.35,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.18);o.start(t+d);o.stop(t+d+.2)})}catch(e){}}
 function showArriveAnim(t1,t2){if(document.getElementById('arrAnim'))return;const el=document.createElement('div');el.id='arrAnim';el.innerHTML='<div id="anim" aria-hidden="true">'+ANIM_SVG+'</div><div class="arr-t">'+esc(t1||'🎉 La voiture est là !')+'<br><span>'+esc(t2==null?'Prends ton sac, on y va !':t2)+'</span></div>';el.onclick=()=>el.remove();document.body.appendChild(el);setTimeout(()=>{el.style.opacity=0;setTimeout(()=>el.remove(),420)},3800)}
 let DEMO_T=null;
@@ -467,7 +468,7 @@ function stopFollowDemo(){clearInterval(DEMO_T);DEMO_T=null;S.demoCar=null;delet
 function startFollowDemo(o){const kid=!!(o&&o.kid);stopFollowDemo();const m=me();let D=kid?((kidDest(null)||{}).p||null):m&&m.lat!=null?{lat:m.lat,lon:m.lon}:S.myPos;if(D)D={lat:+D.lat,lon:+D.lon};if(!D){const v=(S.config.venues||[]).find(v=>v.lat!=null);if(!v)return note('Démo impossible : aucun lieu sur la carte.');S.myPos={lat:v.lat,lon:v.lon};D=S.myPos}
   const st={lat:D.lat+0.016,lon:D.lon-0.018},N=55;
   S.demoCar={parent:'Voiture de démonstration',kids:[],lat:null,lon:null,live:{st:'go',r:kid?'a':'r',s:Object.keys(S.sessions)[0]||'demo',d:todayIso(),n:2,at:Date.now(),lat:st.lat,lon:st.lon}};S.fams.__demo=S.demoCar;
-  FL.ph=null;FL.max=null;K3.key=null;K3.first=null;S.kR=null;if(!kid){S.backTab=S.tab==='carte'?'accueil':S.tab;S.follow='__demo';S.followMoved=false;S.tab='carte'}render();
+  FL.ph=null;FL.max=null;FL.picked=0;K3.key=null;K3.first=null;S.kR=null;if(!kid){S.backTab=S.tab==='carte'?'accueil':S.tab;S.follow='__demo';S.followMoved=false;S.tab='carte'}render();
   // la voiture suit les vraies routes (itinéraire calculé), sinon une ligne droite
   let P=[[st.lat,st.lon],[D.lat,D.lon]];const cum=()=>{const c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+km({lat:P[i-1][0],lon:P[i-1][1]},{lat:P[i][0],lon:P[i][1]}));return c};let C=cum();
   roadPath([st,D]).then(r=>{if(r&&r.path&&r.path.length>1){P=r.path;C=cum()}});
@@ -480,7 +481,7 @@ function followBar(fu,kid){fu=fu||S.follow;const ff=fam(fu),Lf=liveOf(ff),nm=(ff
   if(!Lf||Lf.st!=='go'||Lf.lat==null)return '<div class="fkid"><div class="fk-top"><b>🚗 '+esc(nm)+'</b>'+back+'</div><div class="fk-msg">'+(Lf&&Lf.st==='ready'?'Va bientôt partir…':'Ne partage pas sa position pour l\'instant')+'</div><span class="muted">'+(Lf&&Lf.st==='ready'?'La voiture apparaîtra ici dès le départ.':'Trajet terminé ou pas encore commencé. Cette page se met à jour toute seule.')+'</span></div>';
   const ago=Math.round((Date.now()-(+Lf.at||0))/1000),D=followDest(Lf),car={lat:Lf.lat,lon:Lf.lon};let h='<div class="fkid'+(FL.flash&&Date.now()-FL.flash<4000?' fk-alert':'')+'"><div class="fk-top"><span>🚗 <b>'+esc(nm)+'</b> '+(D&&D.lbl==='toi'||D&&D.lbl==='chez toi'?'arrive':'est en route')+'</span>'+back+'</div>';
   if(D){const d=km(car,D.p);if(FL.max==null||d>FL.max)FL.max=Math.max(d,.3);const pct=Math.max(0,Math.min(1,1-d/FL.max)),eta=S.followEta||Math.max(1,Math.round(d/30*60)),ph=d<=0.15?3:d<=1?2:1;
-    if(FL.ph!==ph){if(FL.ph!=null&&ph>FL.ph)alertKid(ph,nm);FL.ph=ph}
+    if(FL.ph===3&&d>0.35&&!FL.picked){FL.picked=1;FL.ph=null;FL.max=null;S.myPos=null}if(FL.ph!==ph){if(FL.ph!=null&&ph>FL.ph)alertKid(ph,nm);FL.ph=ph}
     h+='<div class="fk-big'+(ph===3?' arr':'')+'">'+(ph===3?'Elle est là !':'≈ '+eta+' min')+'</div><div class="fk-sub">'+esc(kmTxt(d)||'—')+' de '+esc(D.lbl)+'</div><div class="fk-bar"><i style="width:'+(pct*100)+'%"></i><span style="left:'+(pct*100)+'%">🚗</span><b>'+(D.lbl==='toi'||D.lbl==='chez toi'?'🏠':'🏁')+'</b></div><div class="fk-msg">'+(ph===3?'🎉 La voiture est arrivée !':ph===2?'🎒 Presque là ! Prépare-toi.':'La voiture roule vers '+esc(D.lbl)+'.')+'</div>'}
   else h+='<div class="fk-msg">'+(Lf.r==='a'?'En route vers l\'entraînement':'En route')+'</div>';
   h+='<span class="small">Position il y a '+(ago<60?ago+' s':Math.round(ago/60)+' min')+'</span>'+(ago>120?'<span class="zone">Position pas à jour : le téléphone du conducteur est peut-être en veille.</span>':'');
@@ -1112,7 +1113,7 @@ document.addEventListener('click',async e=>{
   case'ann-wa':{const t=($('ann-txt')||{}).value||'';window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener');stat('share');return}
   case'ann-copy':{const t=($('ann-txt')||{}).value||'';try{await navigator.clipboard.writeText(t);note('Message copié : collez-le dans le groupe WhatsApp.')}catch(e){note('Copie impossible sur ce téléphone.')}return}
   case'follow-demo':startFollowDemo();return;
-  case'follow':FL.ph=null;FL.max=null;stat('follow');S.follow=v;S.followMoved=false;S.sel=null;S.route=null;S.focus=null;S.backTab=S.tab==='carte'?(S.backTab||'accueil'):S.tab;S.tab='carte';break;
+  case'follow':FL.ph=null;FL.max=null;FL.picked=0;stat('follow');S.follow=v;S.followMoved=false;S.sel=null;S.route=null;S.focus=null;S.backTab=S.tab==='carte'?(S.backTab||'accueil'):S.tab;S.tab='carte';break;
   case'follow-recenter':S.followMoved=false;break;
   case'follow-sound':{try{FL.ac=FL.ac||new(window.AudioContext||window.webkitAudioContext)();FL.ac.resume&&FL.ac.resume()}catch(e){}FL.snd=true;beep();try{window.Notification&&Notification.permission==='default'&&Notification.requestPermission()}catch(e){}note('Alerte activée : le téléphone sonnera et vibrera quand la voiture approche.');break}
   case'follow-me':{if(!navigator.geolocation)return note('Ce téléphone ne donne pas sa position.');navigator.geolocation.getCurrentPosition(p=>{S.myPos={lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5)};FL.max=null;FL.ph=null;render()},()=>note('Position refusée : autorisez la localisation pour voir la distance.'),{enableHighAccuracy:true,timeout:15000});return}
@@ -1230,7 +1231,7 @@ async function startLive(code){window.__fbStarted=1;
       F.onSnapshot(F.collection(db,...base,'families'),qs=>{const o={};qs.forEach(d=>o[d.id]=asFam(d.data()));if(S.demoCar)o.__demo=S.demoCar;S.fams=o;
         if(!S.openLogged){S.openLogged=1;const k=todayIso()+':'+S.gk;if(LS.get('covoit-open')!==k){LS.set('covoit-open',k);stat('open')}}
         if(S.hello){const nm=S.hello;S.hello=null;setTimeout(()=>showWelcome(nm),300)}
-        if(S.pendingFollow){if(o[S.pendingFollow]){S.follow=S.pendingFollow;S.followMoved=false;FL.ph=null;FL.max=null;S.backTab='accueil';S.tab='carte';stat('follow')}S.pendingFollow=null}
+        if(S.pendingFollow){if(o[S.pendingFollow]){S.follow=S.pendingFollow;S.followMoved=false;FL.ph=null;FL.max=null;FL.picked=0;S.backTab='accueil';S.tab='carte';stat('follow')}S.pendingFollow=null}
         render()},e=>err(e,'lecture familles'))]};
     A.onAuthStateChanged(auth,u=>{
       if(!u){A.signInAnonymously(auth).catch(err);return}
