@@ -227,7 +227,7 @@ const SEASON={stade:{col:'#F5A300',tag:'Stade · été',sub:'près de la gare',i
 const vSeason=v=>SEASON[v.id]||(/stade/i.test(v.name)?SEASON.stade:/palindrome/i.test(v.name)?SEASON.palin:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V0.79',APP_MAJ='2026-12-03',APP_NEE='2026-11-30';
+const APP_VER='V0.80',APP_MAJ='2026-12-03',APP_NEE='2026-11-30';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.innerHTML='<button data-act="hard-refresh" aria-label="Recharger la dernière version" style="background:none;border:1px solid #ffffff88;color:#fff;border-radius:10px;min-height:0;padding:0 7px;font-size:11px;font-weight:700;margin-right:5px;vertical-align:1px">↻ '+APP_VER+'</button>mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -1018,6 +1018,7 @@ function render(){
   if(S.mode==='demo')b='<span><b>Démonstration</b> : familles et horaires d\'exemple, rien n\'est enregistré.</span>';
   for(const p of (S.pings||[]).slice(-2))b+='<span style="color:#1f8f5a;font-weight:800">👋 '+esc(kidNames(fam(p.f))||'L\'enfant')+' est prêt'+(/ et /.test(kidNames(fam(p.f)))?'s':'')+' et t\'attend !</span>';
   for(const x of myBoard().slice(0,2))b+='<span style="color:#1f8f5a;font-weight:700">'+boardLine(x)+'</span>';
+  if(S.org&&S.mode==='live'){let mg=[];try{mg=JSON.parse(LS.get('covoit-mygroups')||'[]')}catch(e){}if(mg.length>1){const cur=normCode(LS.get('covoit-code')),g=mg.find(g=>g.code===cur);b+='<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%"><span>📂 Groupe ouvert : <b>'+esc(S.config.name||(g&&g.name)||'Groupe principal')+'</b></span><button class="ghost" data-act="tab" data-v="admin" style="min-height:30px;padding:2px 10px;flex:none">Changer</button></span>'}}
   if(S.newVer)b+='<button data-act="hard-refresh" style="width:100%;justify-content:center;background:#1fb85a;color:#fff;border:0;font-weight:800;min-height:44px;border-radius:12px">↻ Nouvelle version '+esc(S.newVer)+' disponible : toucher pour mettre à jour</button>';
   if(S.note)b+='<span style="color:var(--track)">'+esc(S.note)+'</span>';
   $('banner').innerHTML=b;
