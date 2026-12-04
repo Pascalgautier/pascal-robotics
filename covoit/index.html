@@ -227,7 +227,7 @@ const SEASON={stade:{col:'#F5A300',tag:'Stade · été',sub:'près de la gare',i
 const vSeason=v=>SEASON[v.id]||(/stade/i.test(v.name)?SEASON.stade:/palindrome/i.test(v.name)?SEASON.palin:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V0.81',APP_MAJ='2026-12-03',APP_NEE='2026-11-30';
+const APP_VER='V0.82',APP_MAJ='2026-12-03',APP_NEE='2026-11-30';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.innerHTML='<button data-act="hard-refresh" aria-label="Recharger la dernière version" style="background:none;border:1px solid #ffffff88;color:#fff;border-radius:10px;min-height:0;padding:0 7px;font-size:11px;font-weight:700;margin-right:5px;vertical-align:1px">↻ '+APP_VER+'</button>mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -1203,12 +1203,12 @@ async function startLive(code){window.__fbStarted=1;
     const app=initializeApp(CFG.firebase),auth=A.getAuth(app),db=F.getFirestore(app);
     S.gk=await sha('covoit:'+code);
     const base=['g',S.gk];
-    const err=e=>{console.warn(e);note(e&&e.code==='permission-denied'?'Action refusée (droits insuffisants).':'Problème de connexion, réessayez.')};
-    let wq=Promise.resolve();const q=fn=>{wq=wq.then(fn).catch(err)};
+    const err=(e,l)=>{console.warn(l,e);note(e&&e.code==='permission-denied'?'Action refusée (droits insuffisants)'+(l?' · '+l:'')+(S.org?' · org':'')+' · '+String(S.uid||'').slice(0,5)+'.':'Problème de connexion, réessayez.')};
+    let wq=Promise.resolve();const q=(fn,l)=>{wq=wq.then(fn).catch(e=>err(e,l))};
     S.api={
-      saveFam:(uid,d)=>q(()=>F.setDoc(F.doc(db,...base,'families',uid),d)),
+      saveFam:(uid,d)=>q(()=>F.setDoc(F.doc(db,...base,'families',uid),d),'fiche'+(uid===S.uid?' perso':' '+String(uid).slice(0,5))),
       delFam:uid=>q(()=>F.deleteDoc(F.doc(db,...base,'families',uid))),
-      saveConfig:c=>q(()=>F.setDoc(F.doc(db,...base,'meta','config'),c)),
+      saveConfig:c=>q(()=>F.setDoc(F.doc(db,...base,'meta','config'),c),'config'),
       saveSession:(id,s)=>q(()=>s?F.setDoc(F.doc(db,...base,'sessions',id),s):F.deleteDoc(F.doc(db,...base,'sessions',id))),
       addNote:n=>q(()=>F.addDoc(F.collection(db,...base,'feedback'),n)),
       delNote:id=>q(()=>F.deleteDoc(F.doc(db,...base,'feedback',id))),
@@ -1222,16 +1222,16 @@ async function startLive(code){window.__fbStarted=1;
     const asFam=o=>({parent:String(o.parent||'').slice(0,40),kids:String(o.kids||'').slice(0,60),phone:String(o.phone||'').slice(0,25),spot:String(o.spot||'').slice(0,100),seats:+o.seats||3,approx:!!o.approx,role:String(o.role||'parent').slice(0,10),verified:o.verified===true,email:String(o.email||'').slice(0,80),quartier:String(o.quartier||'').slice(0,40),lat:typeof o.lat==='number'?o.lat:null,lon:typeof o.lon==='number'?o.lon:null,rec:o.rec&&typeof o.rec==='object'?o.rec:{},rides:o.rides&&typeof o.rides==='object'?o.rides:{},live:o.live&&typeof o.live==='object'&&o.live.st?{st:o.live.st==='go'?'go':'ready',d:String(o.live.d||''),s:String(o.live.s||''),r:o.live.r==='r'?'r':'a',n:+o.live.n||0,at:+o.live.at||0,lat:typeof o.live.lat==='number'?o.live.lat:null,lon:typeof o.live.lon==='number'?o.live.lon:null}:null,updated:o.updated||0});
     const asSes=o=>({day:+o.day||0,start:String(o.start||'18:00').slice(0,5),end:String(o.end||'19:30').slice(0,5),venueId:String(o.venueId||''),group:String(o.group||'').slice(0,40)});
     const subscribe=()=>{unsub.forEach(u=>u());unsub=[
-      F.onSnapshot(F.doc(db,...base,'meta','config'),s=>{const c=s.exists()?s.data():null;S.config=c&&Array.isArray(c.venues)&&c.venues.length?{venues:c.venues.map(v=>({id:String(v.id),name:String(v.name||'Lieu').slice(0,60),lat:typeof v.lat==='number'?v.lat:null,lon:typeof v.lon==='number'?v.lon:null}))}:{venues:DEF_VENUES.map(v=>({...v}))};S.config.name=c&&typeof c.name==='string'?c.name.slice(0,40):'';S.config.admins=c&&Array.isArray(c.admins)?c.admins.filter(x=>typeof x==='string').slice(0,10):[];render()},err),
-      F.onSnapshot(F.collection(db,...base,'sessions'),qs=>{const o={};qs.forEach(d=>o[d.id]=asSes(d.data()));S.sessions=o;render()},err),
+      F.onSnapshot(F.doc(db,...base,'meta','config'),s=>{const c=s.exists()?s.data():null;S.config=c&&Array.isArray(c.venues)&&c.venues.length?{venues:c.venues.map(v=>({id:String(v.id),name:String(v.name||'Lieu').slice(0,60),lat:typeof v.lat==='number'?v.lat:null,lon:typeof v.lon==='number'?v.lon:null}))}:{venues:DEF_VENUES.map(v=>({...v}))};S.config.name=c&&typeof c.name==='string'?c.name.slice(0,40):'';S.config.admins=c&&Array.isArray(c.admins)?c.admins.filter(x=>typeof x==='string').slice(0,10):[];render()},e=>err(e,'lecture config')),
+      F.onSnapshot(F.collection(db,...base,'sessions'),qs=>{const o={};qs.forEach(d=>o[d.id]=asSes(d.data()));S.sessions=o;render()},e=>err(e,'lecture horaires')),
       F.onSnapshot(F.query(F.collection(db,...base,'pings'),F.where('to','==',S.uid)),qs=>{const now=Date.now(),o=[];qs.forEach(d=>{const x=d.data();if(now-(+x.at||0)<20*60000)o.push({f:String(x.f||''),at:+x.at||0})});o.sort((a,b)=>a.at-b.at);const nw=o.some(p=>!(S.pings||[]).some(q=>q.at===p.at&&q.f===p.f));S.pings=o;if(nw&&S.pingsInit){try{navigator.vibrate&&navigator.vibrate([300,120,300])}catch(e){}beep()}S.pingsInit=1;render()},()=>{}),
       ...(S.org?[F.onSnapshot(F.query(F.collection(db,...base,'stats'),F.where('at','>=',Date.now()-120*86400000)),qs=>{const o=[];qs.forEach(d=>{const x=d.data();o.push({t:String(x.t||''),at:+x.at||0,u:String(x.u||''),km:+x.km||0,min:+x.min||0})});S.stats=o;if(S.tab==='admin')render()},()=>{S.stats=null})]:[]),
-      ...(S.org?[F.onSnapshot(F.collection(db,...base,'feedback'),qs=>{const o=[];qs.forEach(d=>{const x=d.data();o.push({id:d.id,text:String(x.text||''),who:String(x.who||''),kind:String(x.kind||''),at:+x.at||0})});S.notes=o.sort((a,b)=>b.at-a.at);render()},err)]:[]),
+      ...(S.org?[F.onSnapshot(F.collection(db,...base,'feedback'),qs=>{const o=[];qs.forEach(d=>{const x=d.data();o.push({id:d.id,text:String(x.text||''),who:String(x.who||''),kind:String(x.kind||''),at:+x.at||0})});S.notes=o.sort((a,b)=>b.at-a.at);render()},e=>err(e,'lecture remarques'))]:[]),
       F.onSnapshot(F.collection(db,...base,'families'),qs=>{const o={};qs.forEach(d=>o[d.id]=asFam(d.data()));if(S.demoCar)o.__demo=S.demoCar;S.fams=o;
         if(!S.openLogged){S.openLogged=1;const k=todayIso()+':'+S.gk;if(LS.get('covoit-open')!==k){LS.set('covoit-open',k);stat('open')}}
         if(S.hello){const nm=S.hello;S.hello=null;setTimeout(()=>showWelcome(nm),300)}
         if(S.pendingFollow){if(o[S.pendingFollow]){S.follow=S.pendingFollow;S.followMoved=false;FL.ph=null;FL.max=null;S.backTab='accueil';S.tab='carte';stat('follow')}S.pendingFollow=null}
-        render()},err)]};
+        render()},e=>err(e,'lecture familles'))]};
     A.onAuthStateChanged(auth,u=>{
       if(!u){A.signInAnonymously(auth).catch(err);return}
       S.uid=u.uid;S.email=u.email||null;S.org=!!(u.email&&CFG.orgEmail&&u.email.toLowerCase()===CFG.orgEmail.toLowerCase());
