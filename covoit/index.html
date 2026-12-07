@@ -113,6 +113,9 @@ body.kidmode header,body.kidmode #banner,body.kidmode #app,body.kidmode #mapwrap
 @keyframes an_puff{0%{opacity:.95;transform:scale(.3)}100%{opacity:0;transform:scale(1.7) translateX(-24px)}}
 
 #splash .sk{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:22px;padding:8px 18px;font:600 17px Barlow,sans-serif;min-height:44px}
+#splash .tap{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#cf4126;color:#fff;border:0;border-radius:28px;padding:14px 22px;font:700 19px Barlow,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);white-space:nowrap;animation:tapp 1.6s ease-in-out infinite}
+#splash .tap[hidden]{display:none}
+@keyframes tapp{50%{transform:translateX(-50%) scale(1.06)}}
 #splash .snd{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:22px;padding:8px 14px;font:600 17px Barlow,sans-serif;min-height:44px}
 .modal{position:fixed;inset:0;z-index:3000;background:rgba(10,20,30,.55);display:grid;place-items:center;padding:16px}
 .modal .box{background:var(--bg);border-radius:20px;max-width:420px;width:100%;padding:24px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -229,7 +232,7 @@ const SEASON={stade:{col:'#F5A300',tag:'Stade · été',sub:'près de la gare',i
 const vSeason=v=>SEASON[v.id]||(/stade/i.test(v.name)?SEASON.stade:/palindrome/i.test(v.name)?SEASON.palin:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V0.87',APP_MAJ='2026-12-07',APP_NEE='2026-11-30';
+const APP_VER='V0.88',APP_MAJ='2026-12-07',APP_NEE='2026-11-30';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.innerHTML='<button data-act="hard-refresh" aria-label="Recharger la dernière version" style="background:none;border:1px solid #ffffff88;color:#fff;border-radius:10px;min-height:0;padding:0 7px;font-size:11px;font-weight:700;margin-right:5px;vertical-align:1px">↻ '+APP_VER+'</button>mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -780,12 +783,13 @@ function renderSplash(){let el=document.getElementById('splash');
   if(!S.splash||S.mode==='init'){if(el)el.remove();return}
   if(el)return;
   el=document.createElement('div');el.id='splash';el.setAttribute('role','dialog');el.setAttribute('aria-label','Vidéo de présentation');
-  el.innerHTML='<video src="demo.mp4" poster="demo-poster.jpg" muted playsinline preload="auto"></video><div id="anim" aria-hidden="true">'+ANIM_SVG+'</div><button class="snd" data-act="splash-sound" aria-label="Activer le son">🔇 Son</button><button class="sk" data-act="splash-skip">Passer ›</button>';
+  el.innerHTML='<video src="demo.mp4" poster="demo-poster.jpg" playsinline preload="auto" data-act="splash-tap"></video><div id="anim" aria-hidden="true">'+ANIM_SVG+'</div><button class="snd" data-act="splash-sound" aria-label="Son">🔊 Son</button><button class="tap" data-act="splash-tap" hidden>🔊 Touchez l\'écran pour entendre Pascal</button><button class="sk" data-act="splash-skip">Passer ›</button>';
   document.body.appendChild(el);const v=el.querySelector('video');
-  v.addEventListener('ended',()=>{S.splash=false;render()});
+  v.addEventListener('ended',()=>{S.splash=false;LS.set('covoit-video','vu');render()});
   // petite animation de 3 s (voiture, parent, enfant), puis la vidéo
-  setTimeout(()=>{if(!document.body.contains(el))return;const p=v.play();if(p&&p.catch)p.catch(()=>{v.controls=true})},2200);
+  setTimeout(()=>{if(!document.body.contains(el))return;v.muted=false;const p=v.play();if(p&&p.catch)p.catch(()=>{v.muted=true;splashSnd();v.play().catch(()=>{v.controls=true})})},2200);
   setTimeout(()=>{const a=el.querySelector('#anim');if(a){a.style.opacity=0;setTimeout(()=>a.remove(),380)}},2900)}
+function splashSnd(){const el=document.getElementById('splash');if(!el)return;const v=el.querySelector('video'),b=el.querySelector('.snd'),t=el.querySelector('.tap');if(b)b.textContent=v.muted?'🔇 Son':'🔊 Son';if(t)t.hidden=!v.muted}
 function renderIntro(){
   let el=document.getElementById('intro');
   if(S.intro==null||S.splash||S.mode==='gate'||S.mode==='init'){if(el)el.remove();return}
@@ -1088,9 +1092,10 @@ document.addEventListener('click',async e=>{
   case'intro-next':S.intro++;break;
   case'intro-prev':S.intro--;break;
   case'intro-end':S.intro=null;break;
-  case'intro-open':S.intro=0;S.splash=true;break;
-  case'splash-skip':S.splash=false;break;
-  case'splash-sound':{const v=document.querySelector('#splash video');if(v){v.muted=!v.muted;if(!v.muted)v.play().catch(()=>{});b.textContent=v.muted?'🔇 Son':'🔊 Son'}return}
+  case'intro-open':S.splash=true;break;
+  case'splash-skip':S.splash=false;LS.set('covoit-video','vu');break;
+  case'splash-tap':{const v=document.querySelector('#splash video');if(v&&v.muted){v.muted=false;if(v.currentTime>1)v.currentTime=0;v.play().catch(()=>{});splashSnd()}return}
+  case'splash-sound':{const v=document.querySelector('#splash video');if(v){v.muted=!v.muted;if(!v.muted)v.play().catch(()=>{});splashSnd()}return}
   case'note-send':{const t=($('n-text').value||'').trim().slice(0,2000);if(t.length<3)return note('Écrivez votre remarque avant d\'envoyer.');const who=($('n-who').value||me()?.parent||'').trim().slice(0,40),kind=$('n-kind').value;S.noteDraft='';
     if(S.mode==='live'){S.api.addNote({text:t,who,kind,at:Date.now()});S.noteSent=true;notifyOrg('Nouvelle remarque',"Un parent a laissé une remarque dans Covoit' Athlé.")}
     else{location.href='mailto:'+(CFG.orgEmail||'')+'?subject='+encodeURIComponent("Covoit' Athlé : "+kind)+'&body='+encodeURIComponent(t+'\n\n'+who);S.noteSent=true}
@@ -1266,7 +1271,7 @@ async function startLive(code){window.__fbStarted=1;
 
 /* ---------- démarrage ---------- */
 setInterval(()=>{const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;if(S.intro!=null||S.go||S.privacy)return;if(['accueil','semaine','carte'].includes(S.tab)&&!S.placing&&!S.carOn)render()},60000);
-if(LS.get('covoit-intro2')!=='never'||/intro/.test(location.search+location.hash)){S.intro=0;S.splash=true}
+if((LS.get('covoit-intro2')!=='never'&&LS.get('covoit-video')!=='vu')||/intro/.test(location.search+location.hash)){S.splash=true}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // Mise à jour automatique : quand l'appli revient au premier plan, on vérifie s'il existe une version plus récente.
 let VCHK=0;async function checkUpdate(){if(location.protocol!=='https:'||Date.now()-VCHK<60000||S.go||(S.mode==='live'&&liveOf(me())))return;VCHK=Date.now();try{const t=await (await fetch('index.html',{cache:'no-store'})).text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER){S.newVer=m[1];if(document.visibilityState!=='visible'||Date.now()-(S.lastTouch||0)>30000){if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistration();r&&r.update&&await r.update().catch(()=>{})}location.reload()}else render()}}catch(e){}}
