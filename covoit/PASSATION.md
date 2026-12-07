@@ -1,6 +1,6 @@
 # Covoit' Athlé Laval — document de passation
 
-Dernière mise à jour : 4 décembre 2026 · version en ligne **V0.84**
+Dernière mise à jour : 7 décembre 2026 · version en ligne **V0.87**
 Propriétaire, organisateur et administrateur : Pascal Gautier (pgautier@pascal-robotics.fr)
 
 Ce document permet à quelqu'un (une personne ou une IA) de reprendre l'appli sans contexte.
@@ -66,7 +66,7 @@ Règles de sécurité : `covoit/firestore.rules`. **Elles ne se publient pas ave
 
 ## 7. À faire (au 4 déc. 2026)
 
-1. Voix de la vidéo de présentation : Pascal l'enregistre lui-même (VoiceStudio) ; fournir le texte phrase par phrase et recaler sur les bulles.
+1. ~~Voix de la vidéo de présentation~~ : fait le 7 déc. 2026 (V0.87), voix de Pascal phrase par phrase sur les bulles.
 2. Mode d'emploi animé : un pour les responsables de groupe (Lucie), un pour l'administration.
 3. Vérifier la publication des règles `pings` dans Firebase.
 4. Suivre la réponse de Lucie, puis la nommer responsable de son groupe.

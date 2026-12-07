@@ -229,7 +229,7 @@ const SEASON={stade:{col:'#F5A300',tag:'Stade · été',sub:'près de la gare',i
 const vSeason=v=>SEASON[v.id]||(/stade/i.test(v.name)?SEASON.stade:/palindrome/i.test(v.name)?SEASON.palin:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V0.86',APP_MAJ='2026-12-03',APP_NEE='2026-11-30';
+const APP_VER='V0.87',APP_MAJ='2026-12-07',APP_NEE='2026-11-30';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.innerHTML='<button data-act="hard-refresh" aria-label="Recharger la dernière version" style="background:none;border:1px solid #ffffff88;color:#fff;border-radius:10px;min-height:0;padding:0 7px;font-size:11px;font-weight:700;margin-right:5px;vertical-align:1px">↻ '+APP_VER+'</button>mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -780,7 +780,7 @@ function renderSplash(){let el=document.getElementById('splash');
   if(!S.splash||S.mode==='init'){if(el)el.remove();return}
   if(el)return;
   el=document.createElement('div');el.id='splash';el.setAttribute('role','dialog');el.setAttribute('aria-label','Vidéo de présentation');
-  el.innerHTML='<video src="demo-muet.mp4" poster="demo-poster.jpg" muted playsinline preload="auto"></video><div id="anim" aria-hidden="true">'+ANIM_SVG+'</div><button class="snd" data-act="splash-sound" aria-label="Activer le son">🔇 Son</button><button class="sk" data-act="splash-skip">Passer ›</button>';
+  el.innerHTML='<video src="demo.mp4" poster="demo-poster.jpg" muted playsinline preload="auto"></video><div id="anim" aria-hidden="true">'+ANIM_SVG+'</div><button class="snd" data-act="splash-sound" aria-label="Activer le son">🔇 Son</button><button class="sk" data-act="splash-skip">Passer ›</button>';
   document.body.appendChild(el);const v=el.querySelector('video');
   v.addEventListener('ended',()=>{S.splash=false;render()});
   // petite animation de 3 s (voiture, parent, enfant), puis la vidéo
