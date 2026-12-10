@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>VALÉRIEN — Jouer contre l'ordinateur</title>
+<!-- Appli installable (raccourci sur l'écran d'accueil du téléphone) -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1114">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VALÉRIEN">
 <!--
   ============================================================================
   FRED ÉCHIQUIER — VALÉRIEN 3D — V7
@@ -1949,6 +1958,10 @@ if (DIRECT) { document.body.classList.add('direct'); uiToggled = true; $('ui').c
 if (!/[?&]demo\b/.test(location.search)) { setMode('jeu'); if (!player && !DIRECT) askName(); else if (!player) setPlayer('Joueur'); }   // V8 : ouverture directe en mode jeu (?demo pour la démonstration)
 tick();
 window.__valerien = { C, PCS, TL, play, applyTime, setView, setDecor, resize, gare, loadPanoFromBlob, check3D, bodyMargin, checkAnchor, buildTimeline, game, setMode, playMove, appendMove, newGame, camera };
+</script>
+<script>
+// Appli installée : service worker (page et icônes disponibles même avec un réseau faible)
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
