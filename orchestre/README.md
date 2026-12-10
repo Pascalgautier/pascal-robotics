@@ -12,11 +12,11 @@ Le code, les conventions et la structure des données sont ceux de `covoit/READM
 ## Différences avec Covoit' Athlé
 
 - Vocabulaire : musiciens au lieu de familles et parents, répétitions au lieu d'entraînements. Le champ `kids` de la fiche contient le pupitre (liste `INSTR` : Violon 1, Violon 2, Alto…). `role` vaut `musicien`.
-- Un seul lieu par défaut : `DEF_VENUES` = PHAKT, Rennes. Géocodage centré sur Rennes, rayon 130 km (Laval, Vitré, Saint-Malo…).
+- Deux lieux par défaut (`DEF_VENUES`, `SEASON`) : le Grand Cordel MJC, 18 rue des Plantes (salle habituelle, d'après Nathalie, jeudi 20 h 30 – 22 h 30, accueil 20 h 15) et le PHAKT, 5 place des Colombes (certaines répétitions). Deux boutons en haut de l'accueil, et la carte « Adresse de la prochaine répétition » (`whereCard`) en bas, avec Google Maps, Waze et Plans sur l'adresse écrite. La position du Grand Cordel sur la carte est approchée : à ajuster dans l'administration si besoin. Géocodage centré sur Rennes, rayon 130 km (Laval, Vitré, Saint-Malo…).
 - Onglet « Un lit » (vue `vBeds`, carte d'accueil `bedCard`, bloc de la fiche `bedForm`). Champs ajoutés à la fiche musicien : `bed` (`''` | `'host'` | `'need'`), `bedN` (couchages, 1 à 6), `bedNote` (120 caractères). Ils sont dans `families/{uid}` : aucune règle Firestore à changer.
 - « Remarques » quitte la barre du bas : bouton dans Plus.
 - Pas de vidéo de démarrage (celle de l'athlé), présentation en écrans au premier lancement. Le mode enfant 3D n'est plus proposé (le code est resté, inactif).
-- Premier lancement par l'organisateur : s'il ouvre un code de groupe vide, l'appli crée le lieu PHAKT et une répétition le jeudi 20 h 00 – 22 h 30, à corriger dans l'administration si les horaires diffèrent.
+- Premier lancement par l'organisateur : s'il ouvre un code de groupe vide, l'appli crée le lieu PHAKT et une répétition le jeudi 20 h 30 – 22 h 30 au Grand Cordel, à corriger dans l'administration si les horaires diffèrent.
 - Notifications ntfy : sujet séparé (`config.js`).
 
 ## Publier
