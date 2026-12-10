@@ -6,6 +6,17 @@
 <script>/* lancé depuis l'icône du jeu (ou installé) : mode appli, sans retour au site */
 if (/[?&]app\b/.test(location.search) || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) document.documentElement.classList.add('app');</script>
 <title>VALÉRIEN — Jouer contre l'ordinateur</title>
+<!-- Aperçu du lien dans WhatsApp, SMS, Messenger… -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VALÉRIEN">
+<meta property="og:title" content="VALÉRIEN ♟ Joue aux échecs en 3D">
+<meta property="og:description" content="Une partie contre l'ordinateur sur l'échiquier aux pièces imperdables. Touchez pour jouer.">
+<meta property="og:url" content="https://pascal-robotics.fr/valerien/3d/jeu.html">
+<meta property="og:image" content="https://pascal-robotics.fr/valerien/3d/jeu-partage.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Une partie d'échecs en 3D contre l'ordinateur sur l'échiquier VALÉRIEN aux pièces imperdables.">
 <!-- Appli installable (raccourci sur l'écran d'accueil du téléphone) -->
 <link rel="manifest" href="jeu.webmanifest">
 <meta name="theme-color" content="#0f1114">
