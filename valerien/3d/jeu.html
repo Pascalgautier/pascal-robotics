@@ -88,7 +88,8 @@ if (/[?&]app\b/.test(location.search) || matchMedia('(display-mode: fullscreen),
   /* ===== Appli « VALÉRIEN ♟ » : accueil du jeu + bouton Accueil (mode appli uniquement) ===== */
   #homeBtn { display:none; position:fixed; top:12px; right:14px; z-index:8; align-items:center; gap:7px; padding:9px 16px; border-radius:999px;
     background:rgba(15,17,20,.78); color:#f2efe8; border:1px solid rgba(201,165,107,.6); font:600 13px/1 system-ui,sans-serif; cursor:pointer; backdrop-filter:blur(6px); }
-  html.app #homeBtn { display:inline-flex; }
+  #homeBtn { display:inline-flex; }
+  #backSite { display:none !important; }
   #boardBox { z-index:40; }
   @media (max-width:700px) { #homeBtn { right:auto; left:12px; top:10px; padding:8px 13px; font-size:12px; } }
   #home { position:fixed; inset:0; z-index:30; display:none; align-items:center; justify-content:center; padding:20px; box-sizing:border-box;
@@ -106,6 +107,12 @@ if (/[?&]app\b/.test(location.search) || matchMedia('(display-mode: fullscreen),
   #home .hsc { margin-top:16px; font:14px/1.5 system-ui,sans-serif; opacity:.9; }
   #home .hlinks { margin-top:18px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
   #home .hlinks a, #home .hlinks button { font:13px system-ui,sans-serif; color:#e8cf9a; background:none; border:none; text-decoration:underline; cursor:pointer; padding:4px; }
+
+  /* tiroir : le panneau de jeu se replie en une fine barre (score + horloge) */
+  #gbHandle { display:block; margin:-6px auto 2px; width:80px; height:22px; padding:0; border:none; background:none; cursor:pointer; color:#c9a56b; font-size:16px; line-height:22px; }
+  #gamebar.mini .row, #gamebar.mini #gMat { display:none !important; }
+  #gamebar.mini #gScore { margin-top:0 !important; }
+  #gamebar.mini { padding-top:4px; padding-bottom:6px; }
   #backSite:hover { background:rgba(15,17,20,.92); }
   @media (max-width:700px) { #caption { top:52px !important; bottom:auto !important; } }
   @media (max-width:700px) { #backSite { right:auto; left:12px; top:10px; padding:8px 13px; font-size:12px; } }
@@ -146,7 +153,7 @@ if (/[?&]app\b/.test(location.search) || matchMedia('(display-mode: fullscreen),
   <button id="hResume" class="big">Reprendre la partie</button>
   <button id="hPlay" class="big gold">Nouvelle partie</button>
   <div class="hsc" id="hScore"></div>
-  <div class="hlinks"><button id="hBoard">🏆 Tableau des scores</button><a href="https://pascal-robotics.fr/valerien/" target="_blank" rel="noopener">Découvrir VALÉRIEN ↗</a></div>
+  <div class="hlinks"><button id="hBoard">🏆 Tableau des scores</button><button id="hShare">Partager ↗</button><a id="hSite" href="../index.html#live" target="_top">← Le site VALÉRIEN</a></div>
 </div></div>
 <a id="backSite" href="../index.html#live" target="_top">← Retour au site</a>
 <button id="toggleUI" class="panel">☰</button>
@@ -228,6 +235,7 @@ if (/[?&]app\b/.test(location.search) || matchMedia('(display-mode: fullscreen),
 <div id="caption" class="panel">Chargement…</div>
 
 <div id="gamebar" class="panel" style="display:none">
+  <button id="gbHandle" aria-label="Replier ou déplier les commandes">▾</button>
   <div class="row" style="justify-content:center">
     <button id="lv1">Débutant</button><button id="lv2" class="on">Amateur</button><button id="lv3">Confirmé</button>
     <button id="gNew">Nouvelle partie</button><button id="gResign">Abandonner</button>
@@ -1931,6 +1939,21 @@ $('hPlay').onclick = () => { leaveHome(); if (MODE !== 'jeu') setMode('jeu'); ga
 $('hBoard').onclick = () => showBoard(homeLevel);
 $('hName').onkeydown = e => { if (e.key === 'Enter') $('hPlay').click(); };
 $('homeBtn').onclick = showHome;
+// partager : le lien du site (le teaser, puis l'accueil) ; feuille de partage du téléphone, sinon lien copié
+$('hShare').onclick = async () => {
+  const url = 'https://pascal-robotics.fr/valerien/';
+  try { if (navigator.share) { await navigator.share({ title:'VALÉRIEN', text:'Découvre VALÉRIEN, le jeu d\u2019échecs aux pièces imperdables : le teaser, le site et une partie en 3D contre l\u2019ordinateur.', url }); return; } }
+  catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); $('hShare').textContent = 'Lien copié ✓'; setTimeout(() => $('hShare').textContent = 'Partager ↗', 2500); }
+  catch (e) { prompt('Lien à copier :', url); }
+};
+// tiroir des commandes : replié = seulement le score et l'horloge ; choix gardé sur l'appareil
+function setMini(on) { $('gamebar').classList.toggle('mini', on); $('gbHandle').textContent = on ? '▴' : '▾'; store.set('valerien_gb_mini', on); }
+$('gbHandle').onclick = () => setMini(!$('gamebar').classList.contains('mini'));
+$('gScore').onclick = () => { if ($('gamebar').classList.contains('mini')) setMini(false); };
+setMini(store.get('valerien_gb_mini', matchMedia('(max-width:700px)').matches));
+// dans l'appli installée, le site s'ouvre à côté (le jeu reste ouvert)
+if (IS_APP) { $('hSite').href = 'https://pascal-robotics.fr/valerien/'; $('hSite').target = '_blank'; $('hSite').textContent = 'Découvrir VALÉRIEN ↗'; }
 
 $('boardClose').onclick = () => $('boardBox').classList.remove('show');
 
@@ -2015,10 +2038,10 @@ buildTimeline();
 updateGameBar();
 setDecor('gare');          // ouverture directe dans le parc (Lieu 360°), vue « Ambiance »
 setView('amb', true);
-const DIRECT = /[?&]direct\b/.test(location.search);   // arrivée depuis la carte du site : directement la partie 3D, sans menu
+const DIRECT = !/[?&]demo\b/.test(location.search);   // partie directe (sans le grand menu), sauf ?demo   // arrivée depuis la carte du site : directement la partie 3D, sans menu
 if (DIRECT) { document.body.classList.add('direct'); uiToggled = true; $('ui').classList.add('hidden'); resize(); }
-if (!/[?&]demo\b/.test(location.search)) { setMode('jeu'); if (!player && !DIRECT) askName(); else if (!player) setPlayer('Joueur'); }
-if (document.documentElement.classList.contains('app')) showHome();   // appli : on arrive sur l'accueil du jeu   // V8 : ouverture directe en mode jeu (?demo pour la démonstration)
+if (!/[?&]demo\b/.test(location.search)) { setMode('jeu'); if (!player) setPlayer('Joueur'); }   // le prénom se saisit sur l'accueil
+if (!/[?&]demo\b/.test(location.search)) showHome();   // on arrive toujours sur l'accueil du jeu (prénom, niveau, Jouer)   // V8 : ouverture directe en mode jeu (?demo pour la démonstration)
 tick();
 window.__valerien = { C, PCS, TL, play, applyTime, setView, setDecor, resize, gare, loadPanoFromBlob, check3D, bodyMargin, checkAnchor, buildTimeline, game, setMode, playMove, appendMove, newGame, camera };
 </script>
