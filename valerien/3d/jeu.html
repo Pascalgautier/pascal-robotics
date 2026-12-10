@@ -84,6 +84,28 @@ if (/[?&]app\b/.test(location.search) || matchMedia('(display-mode: fullscreen),
     padding:9px 16px; border-radius:999px; background:rgba(15,17,20,.78); color:#f2efe8; border:1px solid rgba(201,165,107,.6);
     font:500 13px/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; text-decoration:none; backdrop-filter:blur(6px); }
   html.app #backSite { display:none !important; }
+
+  /* ===== Appli « VALÉRIEN ♟ » : accueil du jeu + bouton Accueil (mode appli uniquement) ===== */
+  #homeBtn { display:none; position:fixed; top:12px; right:14px; z-index:8; align-items:center; gap:7px; padding:9px 16px; border-radius:999px;
+    background:rgba(15,17,20,.78); color:#f2efe8; border:1px solid rgba(201,165,107,.6); font:600 13px/1 system-ui,sans-serif; cursor:pointer; backdrop-filter:blur(6px); }
+  html.app #homeBtn { display:inline-flex; }
+  #boardBox { z-index:40; }
+  @media (max-width:700px) { #homeBtn { right:auto; left:12px; top:10px; padding:8px 13px; font-size:12px; } }
+  #home { position:fixed; inset:0; z-index:30; display:none; align-items:center; justify-content:center; padding:20px; box-sizing:border-box;
+    background:radial-gradient(ellipse at 50% 30%, rgba(30,34,40,.86), rgba(8,9,11,.96)); backdrop-filter:blur(6px); overflow:auto; }
+  #home.show { display:flex; }
+  #home .hcard { width:min(400px, 100%); text-align:center; color:#f2efe8; }
+  #home .hlogo { width:110px; height:110px; border-radius:26px; box-shadow:0 18px 40px rgba(0,0,0,.55); }
+  #home h1 { font:500 30px/1.1 'Cinzel', Georgia, serif; letter-spacing:.22em; margin:16px 0 4px; color:#e8cf9a; }
+  #home .sub { font:12px/1.4 system-ui,sans-serif; letter-spacing:.18em; text-transform:uppercase; opacity:.7; margin-bottom:22px; }
+  #home label { display:block; text-align:left; font:12px system-ui,sans-serif; opacity:.75; margin:14px 0 6px; }
+  #home input { width:100%; box-sizing:border-box; padding:12px 14px; border-radius:10px; border:1px solid rgba(201,165,107,.45); background:#0e1013; color:#fff; font-size:17px; }
+  #home .lv { display:flex; gap:8px; } #home .lv button { flex:1; padding:11px 6px; font-size:14px; }
+  #home .big { width:100%; margin-top:10px; padding:14px; font-size:17px; font-weight:600; border-radius:12px; }
+  #home .gold { background:linear-gradient(180deg,#e2c487,#c9a56b); color:#1a1408; border-color:#c9a56b; }
+  #home .hsc { margin-top:16px; font:14px/1.5 system-ui,sans-serif; opacity:.9; }
+  #home .hlinks { margin-top:18px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  #home .hlinks a, #home .hlinks button { font:13px system-ui,sans-serif; color:#e8cf9a; background:none; border:none; text-decoration:underline; cursor:pointer; padding:4px; }
   #backSite:hover { background:rgba(15,17,20,.92); }
   @media (max-width:700px) { #caption { top:52px !important; bottom:auto !important; } }
   @media (max-width:700px) { #backSite { right:auto; left:12px; top:10px; padding:8px 13px; font-size:12px; } }
@@ -113,6 +135,19 @@ if (/[?&]app\b/.test(location.search) || matchMedia('(display-mode: fullscreen),
 </head>
 <body>
 <canvas id="c"></canvas>
+<button id="homeBtn" aria-label="Accueil du jeu">⌂ Accueil</button>
+<div id="home" role="dialog" aria-label="Accueil du jeu VALÉRIEN"><div class="hcard">
+  <img class="hlogo" src="jeu-icon-512.png" alt="">
+  <h1>VALÉRIEN</h1><div class="sub">Le jeu d'échecs aux pièces imperdables</div>
+  <label for="hName">Ton prénom</label>
+  <input id="hName" maxlength="18" placeholder="Ex. Pascal" autocomplete="given-name">
+  <label>Niveau de l'ordinateur</label>
+  <div class="lv"><button data-l="1">Débutant</button><button data-l="2">Amateur</button><button data-l="3">Confirmé</button></div>
+  <button id="hResume" class="big">Reprendre la partie</button>
+  <button id="hPlay" class="big gold">Nouvelle partie</button>
+  <div class="hsc" id="hScore"></div>
+  <div class="hlinks"><button id="hBoard">🏆 Tableau des scores</button><a href="https://pascal-robotics.fr/valerien/" target="_blank" rel="noopener">Découvrir VALÉRIEN ↗</a></div>
+</div></div>
 <a id="backSite" href="../index.html#live" target="_top">← Retour au site</a>
 <button id="toggleUI" class="panel">☰</button>
 
@@ -1873,6 +1908,30 @@ function showBoard(level) {
   $('boardBox').classList.add('show');
 }
 $('gBoard').onclick = () => showBoard(game.level);
+
+// ===== Accueil de l'appli « VALÉRIEN ♟ » : prénom, niveau, scores ; bouton ⌂ Accueil pendant la partie =====
+const IS_APP = document.documentElement.classList.contains('app');
+const inGame = () => MODE === 'jeu' && TL.moves.length > 0 && !game.over;
+let homeLevel = game.level;
+function showHome() {
+  $('hName').value = player && player !== 'Joueur' ? player : '';
+  homeLevel = game.level; paintHome(); $('home').classList.add('show');
+}
+function paintHome() {
+  for (const b of document.querySelectorAll('#home .lv button')) b.classList.toggle('on', +b.dataset.l === homeLevel);
+  const sc = scores[homeLevel];
+  $('hScore').innerHTML = `${LEVELS[homeLevel]} : toi <b>${sc.w}</b> · ordi <b>${sc.l}</b> · nulles <b>${sc.d}</b>`;
+  $('hResume').style.display = inGame() ? '' : 'none';
+  $('hPlay').textContent = inGame() ? 'Nouvelle partie' : 'Jouer';
+}
+function leaveHome() { const n = $('hName').value.trim(); if (n) setPlayer(n); else if (!player) setPlayer('Joueur'); $('home').classList.remove('show'); }
+for (const b of document.querySelectorAll('#home .lv button')) b.onclick = () => { homeLevel = +b.dataset.l; paintHome(); };
+$('hResume').onclick = () => { if (homeLevel !== game.level) { game.level = homeLevel; newGame(); } leaveHome(); };
+$('hPlay').onclick = () => { leaveHome(); if (MODE !== 'jeu') setMode('jeu'); game.level = homeLevel; newGame(); };
+$('hBoard').onclick = () => showBoard(homeLevel);
+$('hName').onkeydown = e => { if (e.key === 'Enter') $('hPlay').click(); };
+$('homeBtn').onclick = showHome;
+
 $('boardClose').onclick = () => $('boardBox').classList.remove('show');
 
 // --- caméra active : s'approche de la pièce choisie, suit le coup, puis revient ---
@@ -1958,7 +2017,8 @@ setDecor('gare');          // ouverture directe dans le parc (Lieu 360°), vue �
 setView('amb', true);
 const DIRECT = /[?&]direct\b/.test(location.search);   // arrivée depuis la carte du site : directement la partie 3D, sans menu
 if (DIRECT) { document.body.classList.add('direct'); uiToggled = true; $('ui').classList.add('hidden'); resize(); }
-if (!/[?&]demo\b/.test(location.search)) { setMode('jeu'); if (!player && !DIRECT) askName(); else if (!player) setPlayer('Joueur'); }   // V8 : ouverture directe en mode jeu (?demo pour la démonstration)
+if (!/[?&]demo\b/.test(location.search)) { setMode('jeu'); if (!player && !DIRECT) askName(); else if (!player) setPlayer('Joueur'); }
+if (document.documentElement.classList.contains('app')) showHome();   // appli : on arrive sur l'accueil du jeu   // V8 : ouverture directe en mode jeu (?demo pour la démonstration)
 tick();
 window.__valerien = { C, PCS, TL, play, applyTime, setView, setDecor, resize, gare, loadPanoFromBlob, check3D, bodyMargin, checkAnchor, buildTimeline, game, setMode, playMove, appendMove, newGame, camera };
 </script>
