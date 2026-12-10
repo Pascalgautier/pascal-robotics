@@ -1939,10 +1939,10 @@ $('hPlay').onclick = () => { leaveHome(); if (MODE !== 'jeu') setMode('jeu'); ga
 $('hBoard').onclick = () => showBoard(homeLevel);
 $('hName').onkeydown = e => { if (e.key === 'Enter') $('hPlay').click(); };
 $('homeBtn').onclick = showHome;
-// partager : le lien du site (le teaser, puis l'accueil) ; feuille de partage du téléphone, sinon lien copié
+// partager : le lien du jeu (on arrive sur l'accueil du jeu) ; feuille de partage du téléphone, sinon lien copié
 $('hShare').onclick = async () => {
-  const url = 'https://pascal-robotics.fr/valerien/';
-  try { if (navigator.share) { await navigator.share({ title:'VALÉRIEN', text:'Découvre VALÉRIEN, le jeu d\u2019échecs aux pièces imperdables : le teaser, le site et une partie en 3D contre l\u2019ordinateur.', url }); return; } }
+  const url = 'https://pascal-robotics.fr/valerien/3d/jeu.html';
+  try { if (navigator.share) { await navigator.share({ title:'VALÉRIEN', text:'Joue aux échecs en 3D contre l\u2019ordinateur sur VALÉRIEN, l\u2019échiquier aux pièces imperdables.', url }); return; } }
   catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); $('hShare').textContent = 'Lien copié ✓'; setTimeout(() => $('hShare').textContent = 'Partager ↗', 2500); }
   catch (e) { prompt('Lien à copier :', url); }
