@@ -69,6 +69,15 @@
   #fade { position:fixed; inset:0; z-index:9; background:#fbfaf7; opacity:0; pointer-events:none; transition:opacity .9s ease; }
   #fade.on { opacity:1; }
 </style>
+<!-- Appli installable : même fiche que le site -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f1114">
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VALÉRIEN">
 </head>
 <body>
 <video id="v" playsinline preload="auto" poster="../video/teaser-poster.jpg">
@@ -144,5 +153,6 @@ try { sessionStorage.setItem('valTeaser', '1'); } catch (e) {}
   tick(); setInterval(tick, 1000);
 })();
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js').catch(()=>{});</script>
 </body>
 </html>
