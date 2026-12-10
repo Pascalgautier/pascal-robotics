@@ -1,0 +1,35 @@
+{
+  "name": "VALÉRIEN ♟ Le jeu d'échecs",
+  "short_name": "VALÉRIEN ♟",
+  "description": "Une partie d'échecs contre l'ordinateur sur l'échiquier VALÉRIEN en 3D.",
+  "lang": "fr",
+  "id": "./jeu.html?app",
+  "start_url": "./jeu.html?direct&app",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#0f1114",
+  "theme_color": "#0f1114",
+  "icons": [
+    {
+      "src": "jeu-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "jeu-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "jeu-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
