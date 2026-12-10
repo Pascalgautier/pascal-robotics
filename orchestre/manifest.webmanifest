@@ -1,0 +1,17 @@
+{
+  "name": "Covoit' Orchestre",
+  "short_name": "Covoit' Orchestre",
+  "description": "Covoiturage et hébergement entre musiciens pour les répétitions de l'orchestre.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#3b0f22",
+  "theme_color": "#3b0f22",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

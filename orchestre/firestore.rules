@@ -1,0 +1,54 @@
+rules_version = '2';
+// Règles de sécurité de la base Covoit' Athlé et Covoit' Orchestre (même fichier, identique au dossier covoit/) (à coller dans Firebase > Firestore > Règles).
+// - Il faut connaître le code du groupe pour trouver les données (le chemin en dépend).
+// - Chaque famille ne peut modifier que sa propre fiche.
+// - L'organisateur (compte email) gère tous les groupes.
+// - Un « responsable » nommé par l'organisateur gère les horaires, lieux et familles de SON groupe.
+// - Statistiques d'usage : chacun peut ajouter un compteur (sans position), seul l'organisateur les lit.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOrg() { return signedIn() && request.auth.token.email == 'pgautier@pascal-robotics.fr'; }
+    function isAdmin(group) {
+      return isOrg() || (signedIn() && request.auth.uid in get(/databases/$(database)/documents/g/$(group)/meta/config).data.get('admins', []));
+    }
+    match /g/{group} {
+      allow read, write: if false;
+      match /meta/{docId} {
+        allow read: if signedIn();
+        allow write: if isAdmin(group);
+      }
+      match /sessions/{docId} {
+        allow read: if signedIn();
+        allow write: if isAdmin(group);
+      }
+      match /feedback/{docId} {
+        allow create: if signedIn() && request.resource.data.text is string && request.resource.data.text.size() < 2100;
+        allow read, delete: if isOrg();
+      }
+      match /stats/{docId} {
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['t', 'at', 'u', 'km', 'min'])
+          && request.resource.data.t is string && request.resource.data.t.size() < 12
+          && request.resource.data.at is int;
+        allow read: if isOrg();
+      }
+      // Mode enfant : « Je suis prêt ! » envoyé au conducteur (lu uniquement par lui).
+      match /pings/{docId} {
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['to', 'f', 'at'])
+          && request.resource.data.to is string && request.resource.data.to.size() < 64
+          && request.resource.data.f is string && request.resource.data.f.size() < 64
+          && request.resource.data.at is int;
+        allow read: if signedIn() && resource.data.to == request.auth.uid;
+      }
+      match /families/{uid} {
+        allow read: if signedIn();
+        // Le macaron bleu (verified) ne peut être posé ou retiré que par l'organisateur ou un responsable.
+        allow create: if isAdmin(group) || (signedIn() && request.auth.uid == uid && request.resource.data.get('verified', false) == false);
+        allow update: if isAdmin(group) || (signedIn() && request.auth.uid == uid && request.resource.data.get('verified', false) == resource.data.get('verified', false));
+        allow delete: if isAdmin(group) || (signedIn() && request.auth.uid == uid);
+      }
+    }
+  }
+}
