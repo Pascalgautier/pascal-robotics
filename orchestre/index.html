@@ -243,7 +243,7 @@ const SEASON={cordel:{col:'#d9a441',tag:'Grand Cordel',lab:'La salle habituelle'
 const vSeason=v=>SEASON[v.id]||(/cordel|plantes/i.test(v.name)?SEASON.cordel:/phakt|colombier/i.test(v.name)?SEASON.phakt:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V1.03',APP_MAJ='2026-12-11',APP_NEE='2026-12-10';
+const APP_VER='V1.04',APP_MAJ='2026-12-11',APP_NEE='2026-12-10';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.innerHTML='<button data-act="hard-refresh" aria-label="Recharger la dernière version" style="background:none;border:1px solid #ffffff88;color:#fff;border-radius:10px;min-height:0;padding:0 7px;font-size:11px;font-weight:700;margin-right:5px;vertical-align:1px">↻ '+APP_VER+'</button>mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
