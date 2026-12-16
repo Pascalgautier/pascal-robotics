@@ -244,7 +244,7 @@ const SEASON={cordel:{col:'#d9a441',tag:'Grand Cordel',lab:'La salle habituelle'
 const vSeason=v=>SEASON[v.id]||(/cordel|plantes/i.test(v.name)?SEASON.cordel:/phakt|colombier/i.test(v.name)?SEASON.phakt:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V1.18',APP_MAJ='2026-12-16',APP_NEE='2026-12-10';
+const APP_VER='V1.19',APP_MAJ='2026-12-16',APP_NEE='2026-12-10';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.innerHTML='<button data-act="hard-refresh" aria-label="Recharger la dernière version" style="background:none;border:1px solid #ffffff88;color:#fff;border-radius:10px;min-height:0;padding:0 7px;font-size:11px;font-weight:700;margin-right:5px;vertical-align:1px">↻ '+APP_VER+'</button>mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -328,7 +328,7 @@ function initMap(){
   MAP.attributionControl.setPrefix(false);
   L.control.zoom({position:'bottomright'}).addTo(MAP);
   MAP.on('movestart zoomstart',()=>MAP.getContainer().classList.add('moving'));MAP.on('dragstart',()=>{if(S.follow&&!S.followMoved){S.followMoved=true;drawMap()}});MAP.on('moveend zoomend',()=>MAP.getContainer().classList.remove('moving'));
-  MAP.createPane('venues');MAP.getPane('venues').style.zIndex=680;
+  MAP.createPane('venues');MAP.getPane('venues').style.zIndex=680;MAP.createPane('famtop');MAP.getPane('famtop').style.zIndex=690;
   LAYER=L.layerGroup().addTo(MAP);
   MAP.on('click',e=>{
     if(!S.placing)return;const lat=+e.latlng.lat.toFixed(5),lon=+e.latlng.lng.toFixed(5);
@@ -353,10 +353,11 @@ function drawMap(){
     if(f.lat==null)continue;pts.push([f.lat,f.lon]);const mine=uid===S.uid,r=role[uid];
     const col=r==='drv'?'#3b0f22':r==='seek'?'#7b4fc9':(!S.sel&&NXO[uid])?'#1fb85a':mine?'#b3263e':'#8796a5';
     if(f.approx)L.circle([f.lat,f.lon],{radius:180,color:col,weight:0,fillOpacity:.12}).addTo(LAYER);
-    const m=L.circleMarker([f.lat,f.lon],{radius:mine?10:8,color:'#fff',weight:2,fillColor:col,fillOpacity:1}).addTo(LAYER);
-    {const nx=NXO[uid];m.bindTooltip((f.photo?av(f,22):'')+esc(f.parent||'?')+((S.config||{}).orgUid===uid?' ★':'')+(f.verified?' '+VBADGE:'')+(nx?' <span class="mcd">⏱ '+esc(cdMicro(nx.t-Date.now()))+'</span>':''),{permanent:true,direction:'top',offset:[0,-8]})}
+    const atV=(S.config.venues||[]).some(v=>v.lat!=null&&Math.abs(v.lat-f.lat)<0.0006&&Math.abs(v.lon-f.lon)<0.0009),pn=atV?{pane:'famtop'}:{};
+    const m=L.circleMarker([f.lat,f.lon],{radius:mine?10:8,color:'#fff',weight:2,fillColor:col,fillOpacity:1,...pn}).addTo(LAYER);
+    {const nx=NXO[uid];m.bindTooltip((f.photo?av(f,22):'')+esc(f.parent||'?')+((S.config||{}).orgUid===uid?' ★':'')+(f.verified?' '+VBADGE:'')+(nx?' <span class="mcd">⏱ '+esc(cdMicro(nx.t-Date.now()))+'</span>':''),atV?{permanent:true,direction:'right',offset:[22,-18],pane:'famtop'}:{permanent:true,direction:'top',offset:[0,-8]})}
     m.on('click',()=>{if(!S.placing)showPop(uid)});
-    if(f.bed==='host')L.marker([f.lat,f.lon],{icon:L.divIcon({className:'',html:'<span class="bedpin" title="Peut héberger">🛏</span>',iconSize:[26,26],iconAnchor:[-7,13]}),keyboard:false}).addTo(LAYER).on('click',()=>{if(!S.placing)showPop(uid)})}
+    if(f.bed==='host')L.marker([f.lat,f.lon],{icon:L.divIcon({className:'',html:'<span class="bedpin" title="Peut héberger">🛏</span>',iconSize:[26,26],iconAnchor:[-7,13]}),keyboard:false,...pn}).addTo(LAYER).on('click',()=>{if(!S.placing)showPop(uid)})}
   if(S.route){const ll=S.route.map(p=>[p.lat,p.lon]);const rk=ll.map(p=>p[0].toFixed(4)+','+p[1].toFixed(4)).join(';'),RC=ROADS[rk];
     if(RC&&RC.path)L.polyline(RC.path,{color:'#b3263e',weight:6,opacity:.9}).addTo(LAYER);else L.polyline(ll,{color:'#b3263e',weight:5,dashArray:'10 8'}).addTo(LAYER);
     if(!RC&&ll.length>1){ROADS[rk]={};roadPath(S.route).then(r=>{ROADS[rk]=r||{};if(S.route&&S.tab==='carte')drawMap()})}
