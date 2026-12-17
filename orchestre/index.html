@@ -250,7 +250,7 @@ const SEASON={cordel:{col:'#d9a441',tag:'Grand Cordel',lab:'La salle habituelle'
 const vSeason=v=>SEASON[v.id]||(/cordel|plantes/i.test(v.name)?SEASON.cordel:/phakt|colombier/i.test(v.name)?SEASON.phakt:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V1.28',APP_MAJ='2026-12-17',APP_NEE='2026-12-10';
+const APP_VER='V1.29',APP_MAJ='2026-12-17',APP_NEE='2026-12-10';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.innerHTML='<button data-act="hard-refresh" aria-label="Recharger la dernière version" style="background:none;border:1px solid #ffffff88;color:#fff;border-radius:10px;min-height:0;padding:0 7px;font-size:11px;font-weight:700;margin-right:5px;vertical-align:1px">↻ '+APP_VER+'</button>mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -279,8 +279,8 @@ const km=(a,b)=>{if(!a||!b||a.lat==null||b.lat==null)return 999;const R=6371,dl=
 const isAdm=()=>S.org||(S.mode==='live'&&!!S.uid&&(S.config.admins||[]).includes(S.uid));
 const stat=(t,x)=>{try{if(S.mode!=='live'||!S.api||!S.api.stat)return;S.api.stat(Object.assign({t,at:Date.now(),u:String(S.uid||'').slice(0,8)},x||{}))}catch(e){}};
 const kmTxt=d=>d>=999?'':(d<1?Math.round(d*1000/50)*50+' m':d.toFixed(1).replace('.',',')+' km');
-/* Android avec WhatsApp et WhatsApp Business : on demande WhatsApp normal. S'il n'est pas installé, le lien habituel prend le relais. */
-const waIntent=u=>{if(!/Android/i.test(navigator.userAgent)||!/Chrome\//.test(navigator.userAgent))return null;let x;try{x=new URL(u)}catch(e){return null}if(x.hostname!=='wa.me')return null;const ph=x.pathname.replace(/\D/g,''),q=[ph&&'phone='+ph,x.search.slice(1)].filter(Boolean).join('&');return 'intent://send?'+q+'#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url='+encodeURIComponent(u)+';end'};
+/* Android avec WhatsApp et WhatsApp Business : WhatsApp normal par défaut, choix par téléphone dans l'onglet Plus. S'il n'est pas installé, le lien habituel prend le relais. */
+const waIntent=u=>{if(!/Android/i.test(navigator.userAgent)||!/Chrome\//.test(navigator.userAgent))return null;let x;try{x=new URL(u)}catch(e){return null}if(x.hostname!=='wa.me')return null;const ph=x.pathname.replace(/\D/g,''),q=[ph&&'phone='+ph,x.search.slice(1)].filter(Boolean).join('&');return 'intent://send?'+q+'#Intent;scheme=whatsapp;package='+(LS.get('orch-wa')==='b'?'com.whatsapp.w4b':'com.whatsapp')+';S.browser_fallback_url='+encodeURIComponent(u)+';end'};
 const waGo=u=>{const i=waIntent(u);if(i)location.href=i;else window.open(u,'_blank','noopener')};
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="https://wa.me/"]');if(!a)return;const i=waIntent(a.href);if(i){a.removeAttribute('target');a.href=i}},true);
 const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.length===10&&d[0]==='0')d='33'+d.slice(1);return d};
@@ -605,7 +605,7 @@ function onWay(date,sid,dir,i){const m=me(),s=sesOn(date,sid)||{},v=venue(s.venu
   if(S.wayAll){for(const{u,f,x}of it){const lv=x==null?3:x<=(R.vol?4:10)?0:x<=(R.vol?9:15)?1:2,C=['#1f7a4d','#9a6200','#6b6470','#6b6470'][lv],Q=['Sur votre chemin','Petit détour','Pas sur votre chemin','Détour inconnu'][lv];
       const p=i.needs.find(n=>n.uid===u),dr=i.drivers.some(d=>d.uid===u),n=x==null?'':R.vol?'+ '+Math.max(0,x).toFixed(0)+' km':'+ '+Math.max(1,Math.round(x))+' min';
       const st=p&&p.w===S.uid?'déjà dans votre voiture':dr?'conduit aussi':placed(u)?'a déjà une place':p?'cherche une place':'';
-      h+='<div class="card way" style="border-left:5px solid '+C+'"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h4 style="margin:0">'+fname(f)+'</h4><b style="white-space:nowrap">'+n+'</b></div><div class="muted">'+Q+(st?' · <b>'+st+'</b>':'')+(f.quartier?' · '+esc(f.quartier):'')+'</div>'+(lv<2&&!taken(u)&&free>0?'<div style="margin-top:8px">'+wayBtn(u,f,wayMsg(f,m,date,dir,v,s,'',lv,propLink(date,sid,dir)),ds)+'</div>':'')+'</div>'}
+      h+='<div class="card way" style="border-left:5px solid '+C+'"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h4 style="margin:0">'+fname(f)+'</h4><b style="white-space:nowrap">'+n+'</b></div><div class="muted">'+Q+(st?' · <b>'+st+'</b>':'')+(f.quartier?' · '+esc(f.quartier):'')+'</div>'+((dr||(lv<2&&!taken(u)))&&free>0?(dr?'<p class="small" style="margin:6px 0 0">Prévoyait de conduire : vous pouvez lui proposer de laisser sa voiture.</p>':'')+'<div style="margin-top:8px">'+wayBtn(u,f,wayMsg(f,m,date,dir,v,s,'',lv,propLink(date,sid,dir)),ds)+'</div>':'')+'</div>'}
     if(no)h+='<p class="small">'+no+' musicien'+(no>1?'s':'')+' sans point sur la carte.</p>'}
   return h}
 function vSlot(){
@@ -669,9 +669,10 @@ function recapText(){
       for(const d of i.drivers)t+=L+' : '+tname(d.f)+(d.pass.length?' emmène '+d.pass.map(p=>p.f.parent).join(', '):'')+(d.free>0?' · '+d.free+' place(s) libre(s)':' · complet')+'\n';
       if(i.seekers.length)t+='    Cherchent une place : '+i.seekers.map(n=>n.f.kids||n.f.parent).join(', ')+'\n'}}
   return t+'\nRéservez dans l\'appli : '+location.origin+location.pathname}
+const waPick=()=>{if(!/Android/i.test(navigator.userAgent))return '';const b=LS.get('orch-wa')==='b',t=(v,l,on)=>'<button class="'+(on?'on':'')+'" data-act="wa-pick" data-v="'+v+'" aria-pressed="'+on+'">'+l+'</button>';return '<div class="card"><b>Mes messages partent de…</b><p class="small" style="margin:2px 0 8px">Choix valable sur ce téléphone seulement.</p><div class="seg">'+t('n','WhatsApp',!b)+t('b','WhatsApp Business',b)+'</div></div>'};
 function vPlus(){
   const m=monday(S.week),txt=recapText(),eq=equity(),rows=Object.entries(eq).map(([u,v])=>({f:fam(u),...v})).filter(r=>r.f).sort((a,b)=>b.drive-a.drive),mx=Math.max(1,...rows.map(r=>r.drive));
-  let h='<div class="weeknav"><button data-act="week" data-v="-1" aria-label="Semaine précédente">‹</button><h2>Récap · semaine du '+m.getDate()+' '+MONTHS[m.getMonth()]+'</h2><button data-act="week" data-v="1" aria-label="Semaine suivante">›</button></div>'+
+  let h=waPick()+'<div class="weeknav"><button data-act="week" data-v="-1" aria-label="Semaine précédente">‹</button><h2>Récap · semaine du '+m.getDate()+' '+MONTHS[m.getMonth()]+'</h2><button data-act="week" data-v="1" aria-label="Semaine suivante">›</button></div>'+
   '<textarea id="recap" readonly aria-label="Texte du récap">'+esc(txt)+'</textarea><div class="row" style="margin-top:8px"><button class="pri" data-act="copy">Copier</button><a class="btn wa" href="'+esc('https://wa.me/?text='+encodeURIComponent(txt))+'" target="_blank" rel="noopener">Envoyer dans WhatsApp</a><span class="muted" id="copied"></span></div>'+
   '<h2 class="sec-t">Qui conduit le plus ?</h2><p class="muted">Trajets faits avec au moins un passager, sur les 4 dernières semaines.</p>'+
   (rows.length?'<table><tr><td>Musicien</td><td class="n">Conduits</td><td style="width:30%"></td><td class="n">Passager</td></tr>'+rows.map(r=>'<tr><td>'+fname(r.f)+'</td><td class="n">'+r.drive+'</td><td><div class="ebar" style="width:'+(r.drive/mx*100)+'%"></div></td><td class="n">'+r.ride+'</td></tr>').join('')+'</table>':'<p class="muted">Pas encore de données.</p>');
@@ -1321,6 +1322,7 @@ document.addEventListener('click',async e=>{
   case'rdv-close':{const o=$('rdvm');if(o)o.remove();return}
   case'rdv-del':{const o=$('rdvm');if(o){LS.set(o.dataset.k,null);o.remove()}break}
   case'rdv-save':{const o=$('rdvm');if(!o)return;const t=$('rdv-t').value.replace(/\s+/g,' ').trim();LS.set(o.dataset.k,t||null);const ok=(LS.get(o.dataset.k)||'')===t;o.remove();if(!ok)note('Ce téléphone n\'a pas pu garder l\'adresse.');break}
+  case'wa-pick':LS.set('orch-wa',v==='b'?'b':null);break;
   case'way-all':S.wayAll=!S.wayAll;break;
   case'way-drv':S.wayDrv=!S.wayDrv;break;
   case'way-next':S.wayN=+v||0;break;
