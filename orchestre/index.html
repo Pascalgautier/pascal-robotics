@@ -244,7 +244,7 @@ const SEASON={cordel:{col:'#d9a441',tag:'Grand Cordel',lab:'La salle habituelle'
 const vSeason=v=>SEASON[v.id]||(/cordel|plantes/i.test(v.name)?SEASON.cordel:/phakt|colombier/i.test(v.name)?SEASON.phakt:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V1.19',APP_MAJ='2026-12-16',APP_NEE='2026-12-10';
+const APP_VER='V1.20',APP_MAJ='2026-12-17',APP_NEE='2026-12-10';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.innerHTML='<button data-act="hard-refresh" aria-label="Recharger la dernière version" style="background:none;border:1px solid #ffffff88;color:#fff;border-radius:10px;min-height:0;padding:0 7px;font-size:11px;font-weight:700;margin-right:5px;vertical-align:1px">↻ '+APP_VER+'</button>mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -255,6 +255,9 @@ const monday=off=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-
 const fmtD=s=>{const d=fromIso(s);return DAYS[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()]};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const todayIso=()=>iso(new Date());
+// Répétition déplacée un jour précis : date → lieu (l'horaire hebdomadaire ne change pas).
+const DAY_VENUE={'2026-12-17':'phakt'};
+const sesOn=(date,sid)=>{const s=S.sessions[sid],k=DAY_VENUE[date];if(!s||!k)return s;const v=(S.config.venues||[]).find(x=>x.id===k)||(S.config.venues||[]).find(x=>vSeason(x)===SEASON[k]);return v?{...s,venueId:v.id}:s};
 const venue=id=>S.config.venues.find(v=>v.id===id)||{name:'Lieu à préciser'};
 const fam=uid=>S.fams[uid];
 const me=()=>S.fams[S.uid];
@@ -287,9 +290,9 @@ function slotInfo(date,sid,dir){
   for(const d of drivers){d.pass=needs.filter(n=>n.w===d.uid).sort((a,b)=>a.uid<b.uid?-1:1);d.free=d.n-d.pass.length}
   return{drivers,needs,seekers:needs.filter(n=>!n.w||!dset.has(n.w))}
 }
-function weekSlots(off){const m=monday(off),out=[];for(const[id,s]of Object.entries(S.sessions)){const d=new Date(m);d.setDate(m.getDate()+((+s.day+6)%7));out.push({date:iso(d),sid:id,s})}return out.sort((a,b)=>(a.date+a.s.start).localeCompare(b.date+b.s.start))}
-function slotsBetween(a,b){const out=[];for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1))for(const[id,s]of Object.entries(S.sessions))if(+s.day===d.getDay())out.push({date:iso(d),sid:id,s});return out.sort((x,y)=>(x.date+x.s.start).localeCompare(y.date+y.s.start))}
-function orderRoute(d,sid,dir){const v=venue(S.sessions[sid]?.venueId);let rest=d.pass.map(p=>p.f).filter(f=>f.lat!=null),cur=dir==='a'?d.f:v;const pts=[cur];while(rest.length){rest.sort((a,b)=>km(cur,a)-km(cur,b));cur=rest.shift();pts.push(cur)}pts.push(dir==='a'?v:d.f);return pts.filter(p=>p&&p.lat!=null)}
+function weekSlots(off){const m=monday(off),out=[];for(const[id,s]of Object.entries(S.sessions)){const d=new Date(m);d.setDate(m.getDate()+((+s.day+6)%7));out.push({date:iso(d),sid:id,s:sesOn(iso(d),id)})}return out.sort((a,b)=>(a.date+a.s.start).localeCompare(b.date+b.s.start))}
+function slotsBetween(a,b){const out=[];for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1))for(const[id,s]of Object.entries(S.sessions))if(+s.day===d.getDay())out.push({date:iso(d),sid:id,s:sesOn(iso(d),id)});return out.sort((x,y)=>(x.date+x.s.start).localeCompare(y.date+y.s.start))}
+function orderRoute(d,sid,dir,date){const v=venue(sesOn(date,sid)?.venueId);let rest=d.pass.map(p=>p.f).filter(f=>f.lat!=null),cur=dir==='a'?d.f:v;const pts=[cur];while(rest.length){rest.sort((a,b)=>km(cur,a)-km(cur,b));cur=rest.shift();pts.push(cur)}pts.push(dir==='a'?v:d.f);return pts.filter(p=>p&&p.lat!=null)}
 function equity(){const end=new Date();end.setHours(0,0,0,0);const st=new Date(end);st.setDate(end.getDate()-27);const r={};for(const u in S.fams)r[u]={drive:0,ride:0};for(const sl of slotsBetween(st,end))for(const dir of['a','r']){for(const d of slotInfo(sl.date,sl.sid,dir).drivers)if(d.pass.length){r[d.uid].drive++;for(const p of d.pass)r[p.uid].ride++}}return r}
 
 /* ---------- écritures ---------- */
@@ -368,7 +371,7 @@ function drawMap(){
   drawCars();
   if(S.follow){const ff=fam(S.follow),Lf=liveOf(ff);if(Lf&&Lf.st==='go'&&Lf.lat!=null){const car={lat:Lf.lat,lon:Lf.lon},FD=followDest(Lf),dest=FD&&FD.p;if(S.myPos)L.circleMarker([S.myPos.lat,S.myPos.lon],{radius:9,color:'#fff',weight:3,fillColor:'#1F6FD1',fillOpacity:1,interactive:false}).addTo(LAYER).bindTooltip('toi',{permanent:true,direction:'top',offset:[0,-8]});
       // trajet complet de A à B, façon Waze : déjà parcouru en gris, reste à faire en bleu
-      const vn=venue((S.sessions[Lf.s]||{}).venueId),vok=vn&&vn.lat!=null?vn:null,home=ff&&ff.lat!=null?{lat:ff.lat,lon:ff.lon}:null,A=Lf.r==='a'?home:vok,B=Lf.r==='a'?vok:home;let ahead=null;
+      const vn=venue((sesOn(Lf.d,Lf.s)||{}).venueId),vok=vn&&vn.lat!=null?vn:null,home=ff&&ff.lat!=null?{lat:ff.lat,lon:ff.lon}:null,A=Lf.r==='a'?home:vok,B=Lf.r==='a'?vok:home;let ahead=null;
       if(A&&B){const tk='T:'+[A,B].map(p=>(+p.lat).toFixed(4)+','+(+p.lon).toFixed(4)).join(';'),TR=ROADS[tk];
         if(TR&&TR.path){const P=TR.path;let bi=0,bd=1e9;P.forEach((p,k)=>{const d=km(car,{lat:p[0],lon:p[1]});if(d<bd){bd=d;bi=k}});
           const on=bd<0.4,done=on?P.slice(0,bi+1).concat([[car.lat,car.lon]]):[],rest=on?[[car.lat,car.lon]].concat(P.slice(bi+1)):P;
@@ -387,15 +390,15 @@ function drawMap(){
   else if(S.placing){bar.innerHTML='<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span>'+esc(S.placing==='home'?'Touchez la carte à l\'endroit de votre domicile ou point de rendez-vous.':S.placing.startsWith('fam:')?'Touchez la carte pour placer '+((fam(S.placing.slice(4))||{}).parent||'ce musicien')+' (zone approximative, environ 300 m).':'Touchez la carte pour placer : '+venue(S.placing.slice(6)).name)+'</span><button data-act="place-cancel" style="flex:none;min-height:36px;padding:4px 12px;background:#fff;color:#3b0f22;border:0">Annuler</button></div>'}
   else if(S.sel){const s=S.sessions[S.sel.sid];bar.innerHTML=s?'<b>'+esc(cap(fmtD(S.sel.date)))+' · '+(S.dir==='a'?'aller':'retour')+'</b> · <span style="color:#3b0f22">●</span> conducteurs <span style="color:#7b4fc9">●</span> cherchent <button class="ghost" data-act="tab" data-v="semaine" style="min-height:32px;padding:4px 10px">‹ Retour au créneau</button>':''}
   else if(S.follow){bar.className='fkbar';bar.innerHTML=followBar()}
-  else if(S.route&&S.routeInfo){const I=S.routeInfo,se=S.sessions[I.sid]||{},v=venue(se.venueId),nm=p=>p===I.d.f?'chez '+(I.d.f.parent||'le conducteur'):p===v?v.name:(p.kids||p.parent||'?');const stops=S.route.map(nm);const noHome=I.d.f.lat==null;
+  else if(S.route&&S.routeInfo){const I=S.routeInfo,se=sesOn(I.date,I.sid)||{},v=venue(se.venueId),nm=p=>p===I.d.f?'chez '+(I.d.f.parent||'le conducteur'):p===v?v.name:(p.kids||p.parent||'?');const stops=S.route.map(nm);const noHome=I.d.f.lat==null;
     bar.innerHTML='<div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><div><b>Trajet de '+esc(I.d.f.parent||'?')+'</b> · '+esc(fmtD(I.date))+' · '+(I.dir==='a'?'aller '+esc(se.start||''):'retour '+esc(se.end||''))+'<br><span class="muted">'+esc(stops.join(' → '))+'</span>'+(()=>{const R=ROADS[S.route.map(p=>(+p.lat).toFixed(4)+','+(+p.lon).toFixed(4)).join(';')];return R&&R.dur?'<br><b>≈ '+Math.max(1,Math.round(R.dur/60))+' min</b> · '+String(Math.round(R.dist/100)/10).replace('.',',')+' km par la route':''})()+(noHome?'<br><span class="zone">⚠ '+esc(I.d.f.parent||'Ce parent')+' n\'a pas encore placé son point : '+(I.dir==='a'?'départ':'arrivée')+' inconnu'+(I.dir==='a'?'':'e')+(I.d.f.spot?' (indiqué : '+esc(I.d.f.spot)+')':'')+'</span>':'')+(I.d.f.approx&&!noHome?'<br><span class="small">Point du conducteur arrondi à environ 300 m.</span>':'')+'</div><button class="ghost" data-act="tab" data-v="'+(S.backTab||'accueil')+'" style="flex:none;min-height:32px;padding:4px 10px">‹ Retour</button></div>'}
   else if(S.tab==='carte')bar.innerHTML='<button class="ghost" data-act="tab" data-v="'+(S.backTab||'accueil')+'" style="min-height:32px;padding:4px 10px">‹ Retour</button>';
   else bar.innerHTML='';
 }
 let FL={ph:null,max:null,snd:false,ac:null,lock:null};
-function kidDest(Lf){if(S.myPos)return{p:S.myPos,lbl:'toi'};const vn=Lf&&venue((S.sessions[Lf.s]||{}).venueId);if(Lf&&Lf.r==='r'&&vn&&vn.lat!=null)return{p:vn,lbl:vn.name};const k=fam(S.kid);if(k&&k.lat!=null)return{p:k,lbl:'chez toi'};const v=vn&&vn.lat!=null?vn:(S.config.venues||[]).find(v=>v.lat!=null);return v?{p:v,lbl:v.name}:null}
-function afterPickup(Lf){const vn=venue((S.sessions[Lf.s]||{}).venueId);if(Lf.r==='a'){if(vn&&vn.lat!=null)return{p:vn,lbl:vn.name}}else{const h=S.kid?fam(S.kid):me();if(h&&h.lat!=null)return{p:h,lbl:'la maison'}}return null}
-function followDest(Lf){if(FL.picked&&Lf){const a=afterPickup(Lf);if(a)return a}if(S.kid)return kidDest(Lf);if(S.myPos)return{p:S.myPos,lbl:'toi'};const m=me();if(m&&m.lat!=null&&m!==fam(S.follow))return{p:m,lbl:'chez toi'};if(Lf.r==='a'){const v=venue((S.sessions[Lf.s]||{}).venueId);if(v&&v.lat!=null)return{p:v,lbl:v.name}}return null}
+function kidDest(Lf){if(S.myPos)return{p:S.myPos,lbl:'toi'};const vn=Lf&&venue((sesOn(Lf.d,Lf.s)||{}).venueId);if(Lf&&Lf.r==='r'&&vn&&vn.lat!=null)return{p:vn,lbl:vn.name};const k=fam(S.kid);if(k&&k.lat!=null)return{p:k,lbl:'chez toi'};const v=vn&&vn.lat!=null?vn:(S.config.venues||[]).find(v=>v.lat!=null);return v?{p:v,lbl:v.name}:null}
+function afterPickup(Lf){const vn=venue((sesOn(Lf.d,Lf.s)||{}).venueId);if(Lf.r==='a'){if(vn&&vn.lat!=null)return{p:vn,lbl:vn.name}}else{const h=S.kid?fam(S.kid):me();if(h&&h.lat!=null)return{p:h,lbl:'la maison'}}return null}
+function followDest(Lf){if(FL.picked&&Lf){const a=afterPickup(Lf);if(a)return a}if(S.kid)return kidDest(Lf);if(S.myPos)return{p:S.myPos,lbl:'toi'};const m=me();if(m&&m.lat!=null&&m!==fam(S.follow))return{p:m,lbl:'chez toi'};if(Lf.r==='a'){const v=venue((sesOn(Lf.d,Lf.s)||{}).venueId);if(v&&v.lat!=null)return{p:v,lbl:v.name}}return null}
 function beep(){try{const ac=FL.ac;if(!ac)return;const t=ac.currentTime;[0,.22,.44].forEach((d,k)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=k===2?1175:880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.35,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.18);o.start(t+d);o.stop(t+d+.2)})}catch(e){}}
 function showArriveAnim(t1,t2){if(document.getElementById('arrAnim'))return;const el=document.createElement('div');el.id='arrAnim';el.innerHTML='<div id="anim" aria-hidden="true">'+ANIM_SVG+'</div><div class="arr-t">'+esc(t1||'🎉 La voiture est là !')+'<br><span>'+esc(t2==null?'Prends ton instrument, on y va !':t2)+'</span></div>';el.onclick=()=>el.remove();document.body.appendChild(el);setTimeout(()=>{el.style.opacity=0;setTimeout(()=>el.remove(),420)},3800)}
 let DEMO_T=null;
@@ -544,13 +547,47 @@ function vWeek(){
     const nf=S.onlyFree&&freeOf(x.date,x.sid,'a')+freeOf(x.date,x.sid,'r')<1;
     h+='<div class="slot'+(nf?' nofree':'')+'" style="'+(x.date<today&&!nf?'opacity:.55':'')+'"><div class="t">'+esc(x.s.start)+'<small>→ '+esc(x.s.end)+'</small></div><div><h3>'+cap(fmtD(x.date))+'</h3><div class="meta">'+esc(v.name)+(x.s.group?' · '+esc(x.s.group):'')+'</div><div class="legs"><button class="leg '+ca+'" data-act="open" data-d="'+x.date+'" data-s="'+esc(x.sid)+'" data-dir="a"><b>Aller'+legCd(x,'a')+'</b><span>'+ta+'</span></button><button class="leg '+cr+'" data-act="open" data-d="'+x.date+'" data-s="'+esc(x.sid)+'" data-dir="r"><b>Retour'+legCd(x,'r')+'</b><span>'+tr+'</span></button></div></div></div>'}
   return h}
+/* ---------- « Sur votre chemin » : détour réel par la route pour aller chercher chaque musicien ---------- */
+const DET={};
+async function detTable(A,B,L){const c=[A,B,...L].map(p=>(+p.lon).toFixed(4)+','+(+p.lat).toFixed(4)).join(';');
+  try{const r=await fetch('https://router.project-osrm.org/table/v1/driving/'+c+'?annotations=duration');const j=await r.json(),D=j.durations;if(j.code==='Ok'&&D&&D[0][1]!=null)return{D,base:D[0][1],det:L.map((_,i)=>D[0][i+2]==null||D[i+2][1]==null?null:Math.max(0,D[0][i+2]+D[i+2][1]-D[0][1]))}}catch(e){}
+  return{vol:true,det:L.map(p=>km(A,p)+km(p,B)-km(A,B))}}
+// Meilleures tournées : le plus de musiciens possible pour 15 min de plus au maximum, dans le bon ordre.
+const PROP_MAX=15*60;
+function bestTrips(D,must,cand,seats){const best={};const cost=o=>{let t=0,c=0;for(const x of o){t+=D[c][x]==null?1e9:D[c][x];c=x}return t+(D[c][1]==null?1e9:D[c][1])};
+  const perms=(a,f,pre=[])=>{if(!a.length)return f(pre);a.forEach((x,i)=>perms(a.filter((_,j)=>j!==i),f,[...pre,x]))};
+  const low=g=>{let b=null;perms(g,o=>{const t=cost(o);if(!b||t<b.t)b={t,o}});return b};
+  if(must.length>4)return null;const base=low(must)||{t:D[0][1]};cand=cand.slice(0,6);const max=Math.min(3,seats,cand.length,5-must.length);
+  const pick=(st,g)=>{if(g.length){const b=low([...must,...g]),x=b.t-base.t,n=g.length;if(x<=PROP_MAX&&(!best[n]||x<best[n].x))best[n]={x,o:b.o,t:b.t,g}}if(g.length<max)for(let i=st;i<cand.length;i++)pick(i+1,[...g,cand[i]])};pick(0,[]);
+  return Object.values(best).sort((a,b)=>b.g.length-a.g.length)}
+function onWay(date,sid,dir,i,when){const m=me(),v=venue((sesOn(date,sid)||{}).venueId);
+  let h='<h3 style="font-size:22px;margin-top:18px">Qui est sur votre chemin ?</h3>';
+  if(m.lat==null||v.lat==null)return h+'<p class="muted">Placez votre point de départ dans votre fiche pour le savoir.</p>';
+  if(km(m,v)<1)return h+'<div class="alert">Votre point de départ est à moins d\'un kilomètre de la salle. Si vous venez d\'ailleurs, corrigez-le dans votre fiche. <button class="ghost" data-act="tab" data-v="musicien" style="min-height:32px;padding:2px 10px">Modifier ma fiche</button></div>';
+  const same=f=>f.phone&&waNum(f.phone)===waNum(m.phone)||!f.phone&&f.parent===m.parent&&f.kids===m.kids;
+  const all=Object.entries(S.fams).filter(([u,f])=>u!==S.uid&&!same(f)),L=all.filter(([u,f])=>f.lat!=null).slice(0,60),no=all.length-all.filter(([u,f])=>f.lat!=null).length;
+  if(!L.length)return h+'<p class="muted">Aucun autre musicien n\'a encore placé son point sur la carte.</p>';
+  const A=dir==='a'?m:v,B=dir==='a'?v:m,k=[A,B,...L.map(x=>x[1])].map(p=>(+p.lat).toFixed(4)+','+(+p.lon).toFixed(4)).join(';'),R=DET[k];
+  if(!R||R.wait){if(!R){DET[k]={wait:1};detTable(A,B,L.map(x=>x[1])).then(r=>{DET[k]=r;if(S.sel&&S.tab==='semaine')render()})}return h+'<p class="muted">Calcul des détours…</p>'}
+  const it=L.map(([u,f],n)=>({u,f,x:R.det[n]==null?null:R.vol?R.det[n]:R.det[n]/60})).sort((a,b)=>(a.x==null?1e9:a.x)-(b.x==null?1e9:b.x));
+  h+='<p class="small" style="margin:0 0 8px">'+(R.vol?'Service d\'itinéraire indisponible : détour estimé à vol d\'oiseau.':'Temps ajouté à votre trajet direct ('+Math.round(R.base/60)+' min), par la route et sans les bouchons.')+'</p>';
+  {const mine=i.drivers.find(d=>d.uid===S.uid),free=mine?mine.free:0,idx=u=>L.findIndex(q=>q[0]===u)+2,taken=u=>i.drivers.some(d=>d.uid===u)||i.needs.some(n=>n.uid===u&&i.drivers.some(d=>d.uid===n.w));
+    const must=(mine?mine.pass:[]).map(p=>idx(p.uid)).filter(x=>x>1),cand=it.filter(q=>!taken(q.u)&&q.x!=null).map(q=>idx(q.u));
+    const B=R.D&&free>0?bestTrips(R.D,must,cand,free):null;
+    if(B&&B.length){const nm=x=>x===0?(dir==='a'?(m.quartier||'chez vous'):v.name):x===1?(dir==='a'?v.name:(m.quartier||'chez vous')):L[x-2][1].parent||'?';
+      h+='<div class="card" style="border:2px solid #C9A24B"><h4 style="margin:0 0 4px">💡 Trajet'+(B.length>1?'s':'')+' proposé'+(B.length>1?'s':'')+'</h4>'+B.map(b=>'<div style="padding:8px 0;border-top:1px solid var(--line)"><b>'+[0,...b.o,1].map(x=>esc(nm(x))).join(' → ')+'</b><div class="muted">'+b.g.length+' musicien'+(b.g.length>1?'s':'')+' en plus · + '+Math.max(1,Math.round(b.x/60))+' min · '+Math.round(b.t/60)+' min en tout</div><button data-act="prop-map" data-v="'+esc(b.o.map(x=>L[x-2][0]).join(','))+'" style="margin-top:6px">Voir sur la carte</button></div>').join('')+'<p class="small" style="margin:6px 0 0">Compté au plus court, sans l\'arrêt pour faire monter chacun. Demandez-leur d\'abord s\'ils sont d\'accord.</p></div>'}}
+  for(const{u,f,x}of it){const lv=x==null?3:x<=(R.vol?4:10)?0:x<=(R.vol?9:15)?1:2,C=['#1f7a4d','#9a6200','#6b6470','#6b6470'][lv],T=['Sur votre chemin','Petit détour','Pas sur votre chemin','Détour inconnu'][lv];
+    const p=i.needs.find(n=>n.uid===u),dr=i.drivers.some(d=>d.uid===u),n=x==null?'':R.vol?'+ '+Math.max(0,x).toFixed(0)+' km':'+ '+Math.max(1,Math.round(x))+' min';
+    const st=p&&p.w===S.uid?'déjà dans votre voiture':dr?'conduit aussi':p&&i.drivers.some(d=>d.uid===p.w)?'a déjà une place':p?'cherche une place':'';
+    h+='<div class="card way" style="border-left:5px solid '+C+'"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h4 style="margin:0">'+fname(f)+'</h4><b style="white-space:nowrap">'+n+'</b></div><div class="muted">'+T+(st?' · <b>'+st+'</b>':'')+(f.quartier?' · '+esc(f.quartier):'')+'</div>'+(lv<2&&!dr&&!(p&&i.drivers.some(d=>d.uid===p.w))?'<div class="row" style="margin-top:8px">'+contact(f,'Bonjour '+(f.parent||'')+(m.parent?', c\'est '+m.parent+(m.kids?' ('+m.kids.toLowerCase()+')':''):'')+'. '+(dir==='a'?'Je viens en voiture':'Je rentre en voiture')+' le '+fmtD(date)+(m.quartier?(dir==='a'?' depuis ':' vers ')+m.quartier:'')+(dir==='a'?', pour la répétition de '+sesOn(date,sid).start:', après la répétition')+' ('+v.name+'). '+(lv?'Je peux faire un petit détour':'Tu es sur mon chemin')+' : veux-tu que je '+(dir==='a'?'passe te prendre':'te ramène')+' ? Tu peux réserver ta place ici : https://pascal-robotics.fr/orchestre/')+'</div>':'')+'</div>'}
+  return h+(no?'<p class="small">'+no+' musicien'+(no>1?'s':'')+' sans point sur la carte.</p>':'')}
 function vSlot(){
-  const{date,sid}=S.sel,dir=S.dir,s=S.sessions[sid];if(!s){S.sel=null;return vWeek()}
+  const{date,sid}=S.sel,dir=S.dir,s=sesOn(date,sid);if(!s){S.sel=null;return vWeek()}
   const v=venue(s.venueId),i=slotInfo(date,sid,dir),m=me(),mine=m?eff(m,date,sid,dir):null;
   const when=cap(fmtD(date))+', '+(dir==='a'?'aller ('+s.start+')':'retour ('+s.end+')')+', '+v.name;
   let h='<button class="ghost" data-act="back">‹ Toute la semaine</button><h2 style="font-size:30px;margin:12px 0 4px">'+esc(cap(fmtD(date)))+'</h2><p class="muted" style="margin:0 0 6px">'+esc(s.start)+' → '+esc(s.end)+' · '+esc(v.name)+(s.group?' · '+esc(s.group):'')+'</p>';
   h+='<div class="row"><div class="seg"><button class="'+(dir==='a'?'on':'')+'" data-act="dir" data-v="a">Aller · '+esc(s.start)+'</button><button class="'+(dir==='r'?'on':'')+'" data-act="dir" data-v="r">Retour · '+esc(s.end)+'</button></div><button class="ghost" data-act="showmap">Voir sur la carte</button></div>';
-  h+='<div class="card" style="border-color:var(--track)"><h4>Pour ma musicien</h4>';
+  h+='<div class="card" style="border-color:var(--track)"><h4>Pour moi</h4>';
   if(!m)h+='<p class="muted">Une fiche suffit : prénoms, téléphone et quartier. Vous revenez ensuite directement sur ce trajet.</p><div class="row"><button class="pri" data-act="fiche-for-slot">'+(S.intent==='find'?'Créer ma fiche pour réserver une place':S.intent==='offer'?'Créer ma fiche pour proposer ce trajet':'Créer ma fiche pour ce trajet')+'</button></div>';
   else if(mine&&mine.k==='offer'){const d=i.drivers.find(d=>d.uid===S.uid);const rec=!isOverride(m,date,sid,dir);
     h+='<p>Vous conduisez · <b>'+d.n+'</b> place'+(d.n>1?'s':'')+' <span class="pill">'+(rec?'chaque semaine':'cette fois')+'</span></p><p class="muted">Passagers : '+(d.pass.length?d.pass.map(p=>esc(tname(p.f))).join(', '):'aucun pour l\'instant')+'</p><div class="row"><button class="pri" data-act="go-route" data-v="'+esc(S.uid)+'" style="font-size:17px;padding:10px 22px">GO</button><button data-act="route" data-v="'+esc(S.uid)+'">Mon trajet</button><button data-act="cancel-once">Je ne peux pas cette fois</button>'+(m.rec&&m.rec[sid+'_'+dir]?'<button class="ghost" data-act="stop-rec">Arrêter chaque semaine</button>':'')+'</div>'+(d.pass.length?'<p class="small">Si vous annulez, vos passagers verront une alerte avec les conducteurs disponibles. Prévenez-les aussi sur WhatsApp.</p>':'')}
@@ -561,7 +598,8 @@ function vSlot(){
     h+='<div class="row" style="margin-top:8px"><button data-act="cancel-once">Pas besoin cette fois</button>'+(m.rec&&m.rec[sid+'_'+dir]?'<button class="ghost" data-act="stop-rec">Arrêter chaque semaine</button>':'')+'</div>'}
   else{h+='<div class="row"><label for="seats" style="margin:0">Places disponibles</label><input id="seats" type="number" inputmode="numeric" min="1" max="8" value="'+(+m.seats||3)+'" style="width:90px"></div><div class="row" style="margin-top:8px"><button class="sec" data-act="offer-once">Je conduis cette fois</button><button class="sec" data-act="offer-rec">Je conduis chaque semaine</button></div><div class="row" style="margin-top:8px"><button data-act="need-once">Je cherche une place cette fois</button><button data-act="need-rec">… chaque semaine</button></div>';
     if(isOverride(m,date,sid,dir)&&m.rec&&m.rec[sid+'_'+dir])h+='<p class="small">Votre habitude de chaque semaine est suspendue cette fois. <button class="ghost" data-act="restore">La rétablir</button></p>'}
-  h+='</div><h3 style="font-size:22px;margin-top:18px">Conducteurs</h3>';
+  h+='</div>';if(mine&&mine.k==='offer')h+=onWay(date,sid,dir,i,when);
+  h+='<h3 style="font-size:22px;margin-top:18px">Conducteurs</h3>';
   if(!i.drivers.length)h+='<p class="muted">Personne ne conduit encore sur ce trajet.'+(m&&!(mine&&mine.k==='offer')?' Vous pouvez le proposer juste au-dessus avec « Je conduis cette fois ».':'')+'</p>';
   for(const d of i.drivers.sort((a,b)=>km(m,a.f)-km(m,b.f))){const iam=mine&&mine.k==='need'&&mine.w===d.uid;
     h+='<div class="card"><h4>'+fname(d.f)+(d.rec?' <span class="pill">chaque semaine</span>':'')+'</h4><div class="muted">'+(d.free>0?d.free+' place'+(d.free>1?'s':'')+' libre'+(d.free>1?'s':''):'Complet')+' sur '+d.n+(m&&d.uid!==S.uid?' · '+kmTxt(km(m,d.f))+' de chez vous':'')+'</div><div class="muted">Passagers : '+(d.pass.length?d.pass.map(p=>esc(tname(p.f))).join(', '):'aucun')+'</div><div class="row" style="margin-top:8px"><button data-act="route" data-v="'+esc(d.uid)+'">Trajet</button>'+(d.uid!==S.uid?contact(d.f,'Bonjour '+(d.f.parent||'')+(m?.parent?', c\'est '+m.parent:'')+'. Il te reste une place le '+when+' ?'):'')+'</div>';
@@ -578,7 +616,7 @@ function vMine(){
     if(e.k==='offer'){const d=i.drivers.find(d=>d.uid===S.uid);body='Vous conduisez · '+(d.pass.length?'passagers : '+d.pass.map(p=>esc(tname(p.f))).join(', '):'aucun passager')+' · '+Math.max(0,d.free)+' place(s) libre(s)';if(sl.date===todayIso()&&d.pass.length)body+=d.pass.map(p=>'<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:6px"><b>'+esc(tname(p.f))+'</b>'+boardCtl(p,sl.date,sl.sid,dir)+'</div>').join('')}
     else{const d=i.drivers.find(d=>d.uid===e.w);if(d){const bx=((d.f.board||{})[key(sl.date,sl.sid,dir)]||{})[S.uid];body='<div class="good">'+(bx?'<div style="font-weight:700;margin-bottom:4px">'+boardLine({f:d.f,dir,s:bx.s,t:bx.t})+'</div>':'')+'Avec '+esc(tname(d.f))+' · <span class="tel">'+esc(d.f.phone||'')+'</span>'+(bx?'':unbookBtn(e.w,sl.date,sl.sid,dir))+(bx&&bx.s==='in'?'':followBtn(d.f))+(bx?'':'<div class="row" style="gap:8px;margin-top:6px"><span class="small">Confirmé avec le conducteur ?</span>'+waBtn(d.f,confirmMsg(d.f,sl.date,sl.sid,dir,false),'WhatsApp')+'</div>')+'</div>'}
       else{const alts=i.drivers.filter(d=>d.free>0).sort((a,b)=>km(m,a.f)-km(m,b.f));body='<div class="alert">'+(e.w?'Votre conducteur habituel ne conduit pas ce jour-là.':'Pas encore de conducteur.')+(alts.length?' Disponibles : '+alts.slice(0,3).map(a=>esc(a.f.parent)+' ('+kmTxt(km(m,a.f))+')').join(', '):' Aucun conducteur disponible pour l\'instant.')+'</div>'}}
-    h+='<div class="card"><h4>'+cap(fmtD(sl.date))+' · '+(dir==='a'?'aller '+esc(sl.s.start):'retour '+esc(sl.s.end))+' · '+esc(v.name)+'</h4>'+body+'<div class="row" style="margin-top:8px"><button data-act="open" data-d="'+sl.date+'" data-s="'+esc(sl.sid)+'" data-dir="'+dir+'">Ouvrir</button></div></div>'}
+    h+='<div class="card"><h4>'+cap(fmtD(sl.date))+' · '+(dir==='a'?'aller '+esc(sl.s.start):'retour '+esc(sl.s.end))+' · '+esc(v.name)+'</h4>'+body+'<div class="row" style="margin-top:8px"><button data-act="open" data-d="'+sl.date+'" data-s="'+esc(sl.sid)+'" data-dir="'+dir+'">'+(e.k==='offer'?'Ouvrir · qui est sur mon chemin ?':'Ouvrir')+'</button></div></div>'}
   if(!n)h+='<p class="muted">Aucun trajet prévu. Ouvrez un créneau dans l\'onglet Semaine pour proposer ou demander une place.</p>';
   return h}
 function draftFrom(){const m=me();return m?JSON.parse(JSON.stringify(m)):{parent:'',kids:'',phone:'',spot:'',seats:3,approx:true,lat:null,lon:null}}
@@ -849,7 +887,7 @@ function vFams(){
 // Le conducteur coche chaque enfant : « À bord » puis « Bien arrivé ». Stocké dans SA fiche : board[clé du trajet][uid passager] = {s:'in'|'ok', t}.
 const hmOf=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 function boardMsg(pf,st,dir,vname){const m=me()||{};return st==='in'?'Bonjour '+(pf.parent||'')+', on part'+(dir==='a'?' pour la répétition'+(vname?' ('+vname+')':''):'')+' ! '+(m.parent||''):'Bonjour '+(pf.parent||'')+', bien arrivés'+(dir==='a'?' à la répétition':'')+', merci pour le trajet ! '+(m.parent||'')}
-function boardCtl(p,date,sid,dir){const k=key(date,sid,dir),b=((me()||{}).board||{})[k]||{},st=b[p.uid],v=venue((S.sessions[sid]||{}).venueId);
+function boardCtl(p,date,sid,dir){const k=key(date,sid,dir),b=((me()||{}).board||{})[k]||{},st=b[p.uid],v=venue((sesOn(date,sid)||{}).venueId);
   const btn=(s2,l,cls)=>'<button class="'+cls+'" data-act="board" data-v="'+esc(p.uid)+'" data-k="'+esc(k)+'" data-st="'+s2+'" style="min-height:36px;padding:4px 12px">'+l+'</button>';
   let h='<div class="row" style="gap:6px;margin-top:6px;align-items:center">';
   if(!st)h+=btn('in','🚗 À bord','sec');
@@ -864,7 +902,7 @@ function followBtn(f){const u=Object.keys(S.fams).find(k=>S.fams[k]===f),Lv=live
 function boardLine(x){return x.s==='in'?'🚗 Vous êtes à bord avec '+esc(x.f.parent||'le conducteur')+' ('+hmOf(x.t)+')'+followBtn(x.f):'✅ Arrivée confirmée par '+esc(x.f.parent||'le conducteur')+' à '+hmOf(x.t)+(x.dir==='a'?' (répétition)':' (retour)')}
 
 /* ---------- confirmer une réservation avec le conducteur ---------- */
-function confirmMsg(df,date,sid,dir,rec){const m=me()||{},se=S.sessions[sid]||{},v=venue(se.venueId);return 'Bonjour '+(df.parent||'')+", j'ai réservé une place dans ta voiture "+' '+(rec?'chaque '+(fmtD(date).split(' ')[0]):fmtD(date))+(dir==='a'?" à l'aller de "+(se.start||''):' au retour de '+(se.end||''))+(v&&v.name?' ('+v.name+')':'')+". C'est bon pour toi ? "+(m.parent||'')}
+function confirmMsg(df,date,sid,dir,rec){const m=me()||{},se=sesOn(date,sid)||{},v=venue(se.venueId);return 'Bonjour '+(df.parent||'')+", j'ai réservé une place dans ta voiture "+' '+(rec?'chaque '+(fmtD(date).split(' ')[0]):fmtD(date))+(dir==='a'?" à l'aller de "+(se.start||''):' au retour de '+(se.end||''))+(v&&v.name?' ('+v.name+')':'')+". C'est bon pour toi ? "+(m.parent||'')}
 function unbookBtn(w,d,s,r){return ' <button class="ghost" data-act="unbook" data-v="'+esc(w)+'" data-d="'+esc(d)+'" data-s="'+esc(s)+'" data-dir="'+esc(r)+'" style="min-height:30px;padding:2px 10px;font-size:14px;color:var(--track)">Annuler</button>'}
 function waBtn(df,txt,label){if(!df||!df.phone)return '<span class="small">Pas de numéro : confirmez par le groupe WhatsApp.</span>';return '<a class="btn wa" style="min-height:36px;padding:4px 12px;font-size:14px" href="'+esc('https://wa.me/'+waNum(df.phone)+'?text='+encodeURIComponent(txt))+'" target="_blank" rel="noopener">'+esc(label||'Confirmer sur WhatsApp')+'</a>'}
 function renderBooked(){let el=document.getElementById('bookok');const B=S.booked;
@@ -1003,7 +1041,7 @@ function nowSlot(){
 function vLive(){
   const n=nowSlot(),m=me(),L=liveOf(m);let h='';
   if(m&&L){
-    const i=slotInfo(L.d,L.s,L.r),d=i.drivers.find(d=>d.uid===S.uid),pass=d?d.pass:[],s=S.sessions[L.s],v=venue(s?.venueId);
+    const i=slotInfo(L.d,L.s,L.r),d=i.drivers.find(d=>d.uid===S.uid),pass=d?d.pass:[],s=sesOn(L.d,L.s),v=venue(s?.venueId);
     h+='<div class="card livecard"><div class="row" style="gap:8px"><span class="ldot'+(L.st==='ready'?' blink':'')+'"></span><b style="font-size:18px">'+(L.st==='ready'?'Vous êtes visible : prêt à partir':'En route : votre position est partagée')+'</b></div><div class="muted">'+(L.r==='a'?'Aller':'Retour')+(s?' · '+esc(L.r==='a'?s.start:s.end):'')+' · '+esc(v.name)+' · '+Math.max(0,d?d.free:L.n)+' place(s) libre(s)</div>';
     h+='<div style="margin-top:8px"><b>Mes passagers</b>'+(pass.length?pass.map((p,k)=>'<div class="card" style="margin:6px 0;padding:8px 10px"><b>'+(k+1)+'. '+esc(tname(p.f))+'</b>'+(p.f.spot?'<br><span class="muted">'+esc(p.f.spot)+'</span>':'')+boardCtl(p,L.d,L.s,L.r)+'<div class="row" style="margin-top:4px">'+contact(p.f,'Bonjour '+(p.f.parent||'')+', c\'est '+(m.parent||'')+' : je passe te prendre pour la répétition.')+'</div></div>').join(''):'<p class="muted" style="margin:4px 0">Personne pour l\'instant. Les musiciens vous voient en vert sur la carte.</p>')+'</div>';
     h+='<div class="row" style="margin-top:8px">'+(pass.length?'<button class="pri" data-act="go-live" style="font-size:17px;padding:10px 22px">GO</button>':'')+(L.st==='ready'?'<button class="sec" data-act="live-go">Je pars maintenant</button><button class="ghost" data-act="live-cancel">Je ne peux plus</button>':'<button class="sec" data-act="live-stop">Je suis arrivé</button>')+'</div>';
@@ -1031,7 +1069,7 @@ function startWatch(){
     const m=me(),L=liveOf(m);if(!L||L.st!=='go'){stopWatch();return}
     const lat=p.coords.latitude,lon=p.coords.longitude,now=Date.now(),moved=lastPos?km(lastPos,{lat,lon})*1000:999;
     if(now-lastSent<8000&&moved<50)return;lastSent=now;if(!TRIP)TRIP={t0:now,km:0};else if(lastPos&&moved<3000)TRIP.km+=moved/1000;lastPos={lat,lon};
-    const v=venue(S.sessions[L.s]?.venueId),arrived=L.r==='a'&&v.lat!=null&&km({lat,lon},v)<0.15;
+    const v=venue(sesOn(L.d,L.s)?.venueId),arrived=L.r==='a'&&v.lat!=null&&km({lat,lon},v)<0.15;
     liveSave(d=>{if(arrived){d.live=null}else{d.live.lat=+lat.toFixed(5);d.live.lon=+lon.toFixed(5);d.live.at=now}});
     if(arrived){tripEnd();stopWatch();note('Arrivé ! Le partage de position est arrêté.')}
   },()=>note('Position indisponible : autorisez la localisation pour Covoit\' Orchestre dans les réglages du téléphone.'),{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
@@ -1128,7 +1166,7 @@ document.addEventListener('click',async e=>{
   case'share':{const url=location.origin+location.pathname,txt="Covoiturage orchestre : les musiciens s'organisent pour emmener les passagers en répétition. Inscris-toi ici :";try{if(navigator.share){await navigator.share({title:"Covoit' Orchestre",text:txt,url});return}}catch(err){return}location.href='https://wa.me/?text='+encodeURIComponent(txt+' '+url);return}
   case'intro-never':LS.set('orch-intro2',$('intro-never').checked?'never':null);return;
   case'go-fam':{const f=fam(v);if(f&&f.lat!=null){S.go={title:'Aller chez '+(f.parent||'')+(f.kids?' ('+f.kids+')':''),stops:[f]}}break}
-  case'go-route':{const d=slotInfo(date,sid,dir).drivers.find(d=>d.uid===v);if(d){const pts=orderRoute(d,sid,dir);S.go={title:dir==='a'?'Trajet aller':'Trajet retour',stops:dir==='a'?pts.slice(1):pts.slice(1),names:pts.slice(1).map(p=>p.parent?(p.kids||p.parent):(p.name||''))}}break}
+  case'go-route':{const d=slotInfo(date,sid,dir).drivers.find(d=>d.uid===v);if(d){const pts=orderRoute(d,sid,dir,date);S.go={title:dir==='a'?'Trajet aller':'Trajet retour',stops:dir==='a'?pts.slice(1):pts.slice(1),names:pts.slice(1).map(p=>p.parent?(p.kids||p.parent):(p.name||''))}}break}
   case'go-close':S.go=null;break;
   case'verify':{const f=fam(v);if(f){f.verified=!f.verified;S.api.saveFam(v,JSON.parse(JSON.stringify(f)))}break}
   case'priv-ok':S.privacy=false;LS.set('orch-priv','1');break;
@@ -1140,7 +1178,7 @@ document.addEventListener('click',async e=>{
   case'live-cancel':{const Lm=liveOf(me());liveSave(d=>{if(Lm){d.rides=d.rides||{};d.rides[key(Lm.d,Lm.s,Lm.r)]={k:'none'}}d.live=null});stopWatch();return}
   case'live-stop':liveSave(d=>{d.live=null});tripEnd();stopWatch();return;
   case'book-live':{stat('book');const Lf=liveOf(fam(v));if(Lf&&me()){S.booked={w:v,date:Lf.d,sid:Lf.s,dir:Lf.r,at:Date.now()};setRide(Lf.d,Lf.s,Lf.r,{k:'need',w:v})}return}
-  case'go-live':{const Lm=liveOf(me());if(Lm){const d=slotInfo(Lm.d,Lm.s,Lm.r).drivers.find(d=>d.uid===S.uid);if(d){S.go={title:Lm.r==='a'?'Trajet aller':'Trajet retour',stops:orderRoute(d,Lm.s,Lm.r).slice(1)}}}break}
+  case'go-live':{const Lm=liveOf(me());if(Lm){const d=slotInfo(Lm.d,Lm.s,Lm.r).drivers.find(d=>d.uid===S.uid);if(d){S.go={title:Lm.r==='a'?'Trajet aller':'Trajet retour',stops:orderRoute(d,Lm.s,Lm.r,Lm.d).slice(1)}}}break}
   case'bigmap':S.backTab='accueil';S.sel=null;S.route=null;S.tab='carte';break;
   case'intro-next':S.intro++;break;
   case'intro-prev':S.intro--;break;
@@ -1210,8 +1248,9 @@ document.addEventListener('click',async e=>{
   case'cancel-once':return setRide(date,sid,dir,{k:'none'});
   case'restore':return setRide(date,sid,dir,{k:'auto'});
   case'stop-rec':return setRec(sid,dir,null);
-  case'route':{const d=slotInfo(date,sid,dir).drivers.find(d=>d.uid===v);if(d){S.route=orderRoute(d,sid,dir);S.routeInfo=null;S.tab='carte'}break}
-  case'route-of':{const D=b.dataset.d,Sd=b.dataset.s,R=b.dataset.dir,d=slotInfo(D,Sd,R).drivers.find(x=>x.uid===v);if(!d)break;S.route=orderRoute(d,Sd,R);S.routeInfo={d,date:D,sid:Sd,dir:R};if(MAP)MAP.closePopup();S.sel=null;S.focus=null;S.backTab=S.tab;S.tab='carte';break}
+  case'prop-map':{const vn=venue((sesOn(date,sid)||{}).venueId),fs=String(v||'').split(',').map(fam).filter(f=>f&&f.lat!=null),m=me();if(!m||m.lat==null||vn.lat==null)break;S.route=dir==='a'?[m,...fs,vn]:[vn,...fs,m];S.routeInfo=null;S.tab='carte';break}
+  case'route':{const d=slotInfo(date,sid,dir).drivers.find(d=>d.uid===v);if(d){S.route=orderRoute(d,sid,dir,date);S.routeInfo=null;S.tab='carte'}break}
+  case'route-of':{const D=b.dataset.d,Sd=b.dataset.s,R=b.dataset.dir,d=slotInfo(D,Sd,R).drivers.find(x=>x.uid===v);if(!d)break;S.route=orderRoute(d,Sd,R,D);S.routeInfo={d,date:D,sid:Sd,dir:R};if(MAP)MAP.closePopup();S.sel=null;S.focus=null;S.backTab=S.tab;S.tab='carte';break}
   case'place-home':readDraft();S.placing='home';S.tab='carte';break;
   case'legal':if(S.tab!=='legal')S.backTab2=S.tab==='musicien'?'musicien':S.mode==='gate'?'accueil':'plus';S.legalP=v;S.tab='legal';window.scrollTo({top:0});break;
   case'place-cancel':{const p=S.placing||'';S.placing=null;S.tab=p.startsWith('fam:')?'musiciens':p==='home'?'musicien':'plus';break}
