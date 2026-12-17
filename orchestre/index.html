@@ -249,7 +249,7 @@ const SEASON={cordel:{col:'#d9a441',tag:'Grand Cordel',lab:'La salle habituelle'
 const vSeason=v=>SEASON[v.id]||(/cordel|plantes/i.test(v.name)?SEASON.cordel:/phakt|colombier/i.test(v.name)?SEASON.phakt:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V1.26',APP_MAJ='2026-12-17',APP_NEE='2026-12-10';
+const APP_VER='V1.27',APP_MAJ='2026-12-17',APP_NEE='2026-12-10';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.innerHTML='<button data-act="hard-refresh" aria-label="Recharger la dernière version" style="background:none;border:1px solid #ffffff88;color:#fff;border-radius:10px;min-height:0;padding:0 7px;font-size:11px;font-weight:700;margin-right:5px;vertical-align:1px">↻ '+APP_VER+'</button>mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -1083,12 +1083,22 @@ function nowSlot(){
     if(hm>=addMin(x.s.end,-60)&&hm<=addMin(x.s.end,30))return{...x,dir:'r'};
   }
   return null}
+/* ---------- « Prévenir Astrid que je pars » : message prêt avec l'heure d'arrivée calculée ---------- */
+const ETA={};
+function depEta(L,d){const m=me(),P=L.lat!=null?{lat:L.lat,lon:L.lon}:m,stops=orderRoute(d,L.s,L.r,L.d).slice(1,-1);if(!P||P.lat==null||!stops.length)return {};
+  const k=[L.d,L.s,...stops.map(p=>p.lat+','+p.lon)].join(';'),c=ETA[k];
+  if(!c||(!c.wait&&Date.now()-c.at>240000)){ETA[k]={wait:1,at:Date.now(),o:c&&c.o};detTable(P,stops[0],stops.slice(1)).then(R=>{const o=[];if(R.D){const ix=[1,...stops.slice(1).map((_,i)=>i+2)];let t=Date.now(),a=0;ix.forEach((b,i)=>{t+=R.D[a][b]*1000+(i?180000:0);o.push(t);a=b})}ETA[k]={at:Date.now(),o};render()})}
+  const o=(ETA[k].o)||[],r={};stops.forEach((p,i)=>{const u=Object.keys(S.fams).find(q=>S.fams[q]===p);if(u&&o[i])r[u]=o[i]});return r}
+function depBtn(p,L,E){const m=me(),n=waNum(p.f.phone);if(!n)return '';const t=E[p.uid],x=t?new Date(Math.ceil(t/300000)*300000):null,at=x?x.getHours()+' h '+String(x.getMinutes()).padStart(2,'0'):'',home=m.quartier&&(L.lat==null||km(L,m)<4),key='orch-dep-'+L.d+'_'+L.s+'_'+L.r+'_'+p.uid,sent=LS.get(key);
+  const txt='Bonjour '+(p.f.parent||'')+', c\'est '+(m.parent||'')+'. Je pars maintenant'+(home?' de '+m.quartier:'')+' ! '+(at?'J\'arrive chez toi vers '+at+', selon la circulation. ':'')+'À tout de suite !';
+  return '<a class="btn wa" data-act="way-sent" data-v="'+esc(key)+'" href="'+esc('https://wa.me/'+n+'?text='+encodeURIComponent(txt))+'" target="_blank" rel="noopener" style="display:flex;width:100%;justify-content:center;font-size:17px;min-height:52px;margin:8px 0 4px">'+(sent?'Prévenir encore '+esc(p.f.parent||''):'Prévenir '+esc(p.f.parent||'')+' que je pars')+'</a><p class="small" style="margin:0 0 6px">'+(sent?'✓ Message ouvert dans WhatsApp. ':'')+(at?'Arrivée prévue vers '+at+'. ':'')+'À faire à l\'arrêt.</p>'}
 function vLive(){
   const n=nowSlot(),m=me(),L=liveOf(m);let h='';
   if(m&&L){
     const i=slotInfo(L.d,L.s,L.r),d=i.drivers.find(d=>d.uid===S.uid),pass=d?d.pass:[],s=sesOn(L.d,L.s),v=venue(s?.venueId);
+    const bo=(m.board||{})[key(L.d,L.s,L.r)]||{},depOn=L.st==='go'&&L.r==='a'&&pass.some(p=>!bo[p.uid]),E=depOn?depEta(L,d):{};
     h+='<div class="card livecard"><div class="row" style="gap:8px;flex-wrap:nowrap"><span class="ldot blink"></span><b style="font-size:18px">'+(L.st==='ready'?'Vous êtes visible : prêt à partir':'En route : votre position est partagée')+'</b></div><div class="muted">'+(L.r==='a'?'Aller':'Retour')+(s?' · '+esc(L.r==='a'?s.start:s.end):'')+' · '+esc(v.name)+' · '+Math.max(0,d?d.free:L.n)+' place(s) libre(s)</div>';
-    h+='<div style="margin-top:8px"><b>Mes passagers</b>'+(pass.length?pass.map((p,k)=>'<div class="card" style="margin:6px 0;padding:8px 10px"><b>'+(k+1)+'. '+esc(tname(p.f))+'</b>'+(p.f.spot?'<br><span class="muted">'+esc(p.f.spot)+'</span>':'')+boardCtl(p,L.d,L.s,L.r)+'<div class="row" style="margin-top:4px">'+contact(p.f,'Bonjour '+(p.f.parent||'')+', c\'est '+(m.parent||'')+' : je passe te prendre pour la répétition.')+'</div></div>').join(''):'<p class="muted" style="margin:4px 0">Personne pour l\'instant. Les musiciens vous voient en vert sur la carte.</p>')+'</div>';
+    h+='<div style="margin-top:8px"><b>Mes passagers</b>'+(pass.length?pass.map((p,k)=>'<div class="card" style="margin:6px 0;padding:8px 10px"><b>'+(k+1)+'. '+esc(tname(p.f))+'</b>'+(p.f.spot?'<br><span class="muted">'+esc(p.f.spot)+'</span>':'')+(depOn&&!bo[p.uid]?depBtn(p,L,E):'')+boardCtl(p,L.d,L.s,L.r)+'<div class="row" style="margin-top:4px">'+contact(p.f,'Bonjour '+(p.f.parent||'')+', c\'est '+(m.parent||'')+' : je passe te prendre pour la répétition.')+'</div></div>').join(''):'<p class="muted" style="margin:4px 0">Personne pour l\'instant. Les musiciens vous voient en vert sur la carte.</p>')+'</div>';
     h+='<div class="row" style="margin-top:8px">'+(pass.length?'<button class="pri" data-act="go-live" style="font-size:17px;padding:10px 22px">GO</button>':'')+(L.st==='ready'?'<button class="sec" data-act="live-go">Je pars maintenant</button><button class="ghost" data-act="live-cancel">Je ne peux plus</button>':'<button class="pri" data-act="live-stop" style="min-height:48px">Je suis arrivé · arrêter le partage</button>')+'</div>';
     if(L.st==='go')h+='<button class="live-btn" data-act="share-follow" style="margin-top:8px;width:100%;justify-content:center">📲 Envoyer le lien pour suivre ma voiture</button>';
     if(L.st==='go')h+=(S.wasHidden?'<div class="zone" style="margin-top:8px;font-weight:700">⚠️ L\'appli était en arrière-plan : votre position n\'a pas été envoyée pendant ce temps. C\'est reparti.</div>':'')+'<div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff4d6;color:#5a3d00;font-size:15px;line-height:1.35"><b>📱 Gardez Covoit\' à l\'écran pendant le trajet.</b><br>Si vous passez sur une autre appli, votre voiture se fige. Besoin de WhatsApp ? Utilisez l\'<b>écran partagé</b> : applis récentes › appui long sur Covoit\' › « Écran partagé ».</div>';
