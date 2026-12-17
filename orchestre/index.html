@@ -249,7 +249,7 @@ const SEASON={cordel:{col:'#d9a441',tag:'Grand Cordel',lab:'La salle habituelle'
 const vSeason=v=>SEASON[v.id]||(/cordel|plantes/i.test(v.name)?SEASON.cordel:/phakt|colombier/i.test(v.name)?SEASON.phakt:null);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 /* Version affichée en tout petit sous le titre : à augmenter à chaque mise en ligne (voir README). */
-const APP_VER='V1.24',APP_MAJ='2026-12-17',APP_NEE='2026-12-10';
+const APP_VER='V1.25',APP_MAJ='2026-12-17',APP_NEE='2026-12-10';
 {const fd=x=>{const[y,m,d]=x.split('-');return(+d)+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m-1]+' '+y};const e=document.getElementById('ver');if(e)e.innerHTML='<button data-act="hard-refresh" aria-label="Recharger la dernière version" style="background:none;border:1px solid #ffffff88;color:#fff;border-radius:10px;min-height:0;padding:0 7px;font-size:11px;font-weight:700;margin-right:5px;vertical-align:1px">↻ '+APP_VER+'</button>mise à jour '+fd(APP_MAJ)+' · créée le '+fd(APP_NEE)}
 const S={mode:'init',uid:null,org:false,email:null,gk:null,config:{venues:DEF_VENUES},sessions:{},fams:{},week:0,sel:null,dir:'a',tab:'accueil',placing:null,route:null,draft:null,note:'',geo:null,confirmDel:false,api:null};
 
@@ -1087,9 +1087,9 @@ function vLive(){
   const n=nowSlot(),m=me(),L=liveOf(m);let h='';
   if(m&&L){
     const i=slotInfo(L.d,L.s,L.r),d=i.drivers.find(d=>d.uid===S.uid),pass=d?d.pass:[],s=sesOn(L.d,L.s),v=venue(s?.venueId);
-    h+='<div class="card livecard"><div class="row" style="gap:8px"><span class="ldot'+(L.st==='ready'?' blink':'')+'"></span><b style="font-size:18px">'+(L.st==='ready'?'Vous êtes visible : prêt à partir':'En route : votre position est partagée')+'</b></div><div class="muted">'+(L.r==='a'?'Aller':'Retour')+(s?' · '+esc(L.r==='a'?s.start:s.end):'')+' · '+esc(v.name)+' · '+Math.max(0,d?d.free:L.n)+' place(s) libre(s)</div>';
+    h+='<div class="card livecard"><div class="row" style="gap:8px;flex-wrap:nowrap"><span class="ldot blink"></span><b style="font-size:18px">'+(L.st==='ready'?'Vous êtes visible : prêt à partir':'En route : votre position est partagée')+'</b></div><div class="muted">'+(L.r==='a'?'Aller':'Retour')+(s?' · '+esc(L.r==='a'?s.start:s.end):'')+' · '+esc(v.name)+' · '+Math.max(0,d?d.free:L.n)+' place(s) libre(s)</div>';
     h+='<div style="margin-top:8px"><b>Mes passagers</b>'+(pass.length?pass.map((p,k)=>'<div class="card" style="margin:6px 0;padding:8px 10px"><b>'+(k+1)+'. '+esc(tname(p.f))+'</b>'+(p.f.spot?'<br><span class="muted">'+esc(p.f.spot)+'</span>':'')+boardCtl(p,L.d,L.s,L.r)+'<div class="row" style="margin-top:4px">'+contact(p.f,'Bonjour '+(p.f.parent||'')+', c\'est '+(m.parent||'')+' : je passe te prendre pour la répétition.')+'</div></div>').join(''):'<p class="muted" style="margin:4px 0">Personne pour l\'instant. Les musiciens vous voient en vert sur la carte.</p>')+'</div>';
-    h+='<div class="row" style="margin-top:8px">'+(pass.length?'<button class="pri" data-act="go-live" style="font-size:17px;padding:10px 22px">GO</button>':'')+(L.st==='ready'?'<button class="sec" data-act="live-go">Je pars maintenant</button><button class="ghost" data-act="live-cancel">Je ne peux plus</button>':'<button class="sec" data-act="live-stop">Je suis arrivé</button>')+'</div>';
+    h+='<div class="row" style="margin-top:8px">'+(pass.length?'<button class="pri" data-act="go-live" style="font-size:17px;padding:10px 22px">GO</button>':'')+(L.st==='ready'?'<button class="sec" data-act="live-go">Je pars maintenant</button><button class="ghost" data-act="live-cancel">Je ne peux plus</button>':'<button class="pri" data-act="live-stop" style="min-height:48px">Je suis arrivé · arrêter le partage</button>')+'</div>';
     if(L.st==='go')h+='<button class="live-btn" data-act="share-follow" style="margin-top:8px;width:100%;justify-content:center">📲 Envoyer le lien pour suivre ma voiture</button>';
     if(L.st==='go')h+=(S.wasHidden?'<div class="zone" style="margin-top:8px;font-weight:700">⚠️ L\'appli était en arrière-plan : votre position n\'a pas été envoyée pendant ce temps. C\'est reparti.</div>':'')+'<div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff4d6;color:#5a3d00;font-size:15px;line-height:1.35"><b>📱 Gardez Covoit\' à l\'écran pendant le trajet.</b><br>Si vous passez sur une autre appli, votre voiture se fige. Besoin de WhatsApp ? Utilisez l\'<b>écran partagé</b> : applis récentes › appui long sur Covoit\' › « Écran partagé ».</div>';
     h+='</div>'}
@@ -1223,7 +1223,7 @@ document.addEventListener('click',async e=>{
   case'book-offer':{const nx=nextOfferByUid()[v];if(nx&&me()){S.booked={w:v,date:nx.sl.date,sid:nx.sl.sid,dir:nx.dir,at:Date.now()};setRide(nx.sl.date,nx.sl.sid,nx.dir,{k:'need',w:v})}return}
   case'live-go':liveSave(d=>{if(d.live){d.live.st='go';d.live.at=Date.now()}});stat('go');lastSent=0;startWatch();return;
   case'live-cancel':{const Lm=liveOf(me());liveSave(d=>{if(Lm){d.rides=d.rides||{};d.rides[key(Lm.d,Lm.s,Lm.r)]={k:'none'}}d.live=null});stopWatch();return}
-  case'live-stop':liveSave(d=>{d.live=null});tripEnd();stopWatch();return;
+  case'live-stop':liveSave(d=>{d.live=null});tripEnd();stopWatch();note('✓ Partage arrêté : les musiciens ne voient plus votre voiture.');return;
   case'book-live':{stat('book');const Lf=liveOf(fam(v));if(Lf&&me()){S.booked={w:v,date:Lf.d,sid:Lf.s,dir:Lf.r,at:Date.now()};setRide(Lf.d,Lf.s,Lf.r,{k:'need',w:v})}return}
   case'go-live':{const Lm=liveOf(me());if(Lm){const d=slotInfo(Lm.d,Lm.s,Lm.r).drivers.find(d=>d.uid===S.uid);if(d){S.go={title:Lm.r==='a'?'Trajet aller':'Trajet retour',stops:orderRoute(d,Lm.s,Lm.r,Lm.d).slice(1)}}}break}
   case'bigmap':S.backTab='accueil';S.sel=null;S.route=null;S.tab='carte';break;
